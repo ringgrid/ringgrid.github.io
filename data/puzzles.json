@@ -1,0 +1,2059 @@
+{
+  "meta": {
+    "version": "2.2.0",
+    "theme": "RingGrid Wrestling Hub",
+    "lastUpdated": "2026-12-06",
+    "note": "Sample data. Verify facts before publishing; dated puzzles are today's Daily, undated ones rotate."
+  },
+  "keep_cut": [
+    {
+      "id": "kc-3-3-001",
+      "date": "2026-12-06",
+      "title": "Keep 3 / Cut 3: Attitude Era Icons",
+      "keepLimit": 3,
+      "cutLimit": 3,
+      "items": [
+        {
+          "id": "austin",
+          "name": "Stone Cold Steve Austin",
+          "tag": "6x Champ",
+          "consensusKeep": 85,
+          "rarityBonus": 5
+        },
+        {
+          "id": "rock",
+          "name": "The Rock",
+          "tag": "8x Champ",
+          "consensusKeep": 82,
+          "rarityBonus": 5
+        },
+        {
+          "id": "undertaker",
+          "name": "The Undertaker",
+          "tag": "21-0 Streak",
+          "consensusKeep": 80,
+          "rarityBonus": 10
+        },
+        {
+          "id": "tripleh",
+          "name": "Triple H",
+          "tag": "14x World Champ",
+          "consensusKeep": 55,
+          "rarityBonus": 20
+        },
+        {
+          "id": "foley",
+          "name": "Mick Foley",
+          "tag": "Hardcore Icon",
+          "consensusKeep": 48,
+          "rarityBonus": 25
+        },
+        {
+          "id": "angle",
+          "name": "Kurt Angle",
+          "tag": "Olympic Gold",
+          "consensusKeep": 52,
+          "rarityBonus": 25
+        }
+      ]
+    },
+    {
+      "id": "kc-3-5-002",
+      "date": "2026-12-07",
+      "title": "Keep 3 / Cut 5: Modern Main Eventers",
+      "keepLimit": 3,
+      "cutLimit": 5,
+      "items": [
+        {
+          "id": "roman",
+          "name": "Roman Reigns",
+          "tag": "Tribal Chief",
+          "consensusKeep": 74,
+          "rarityBonus": 5
+        },
+        {
+          "id": "cody",
+          "name": "Cody Rhodes",
+          "tag": "Finish the Story",
+          "consensusKeep": 70,
+          "rarityBonus": 10
+        },
+        {
+          "id": "gunther",
+          "name": "Gunther",
+          "tag": "Ring General",
+          "consensusKeep": 58,
+          "rarityBonus": 20
+        },
+        {
+          "id": "punk",
+          "name": "CM Punk",
+          "tag": "Best in the World",
+          "consensusKeep": 54,
+          "rarityBonus": 15
+        },
+        {
+          "id": "seth",
+          "name": "Seth Rollins",
+          "tag": "Visionary",
+          "consensusKeep": 45,
+          "rarityBonus": 20
+        },
+        {
+          "id": "drew",
+          "name": "Drew McIntyre",
+          "tag": "Claymore",
+          "consensusKeep": 36,
+          "rarityBonus": 30
+        },
+        {
+          "id": "rhea",
+          "name": "Rhea Ripley",
+          "tag": "Mami",
+          "consensusKeep": 64,
+          "rarityBonus": 15
+        },
+        {
+          "id": "ko",
+          "name": "Kevin Owens",
+          "tag": "Prizefighter",
+          "consensusKeep": 28,
+          "rarityBonus": 35
+        }
+      ]
+    },
+    {
+      "id": "kc-001",
+      "title": "Keep 3 / Cut 3: Attitude Era Foundation",
+      "keepLimit": 3,
+      "cutLimit": 3,
+      "items": [
+        {
+          "id": "stonecoldsteveaustin",
+          "name": "Stone Cold Steve Austin",
+          "tag": "The Texas Rattlesnake",
+          "consensusKeep": 96,
+          "rarityBonus": 2
+        },
+        {
+          "id": "therock",
+          "name": "The Rock",
+          "tag": "The Great One",
+          "consensusKeep": 93,
+          "rarityBonus": 3
+        },
+        {
+          "id": "theundertaker",
+          "name": "The Undertaker",
+          "tag": "The Deadman",
+          "consensusKeep": 85,
+          "rarityBonus": 6
+        },
+        {
+          "id": "tripleh",
+          "name": "Triple H",
+          "tag": "The Game",
+          "consensusKeep": 72,
+          "rarityBonus": 11
+        },
+        {
+          "id": "mankind",
+          "name": "Mankind",
+          "tag": "Hardcore legend",
+          "consensusKeep": 58,
+          "rarityBonus": 17
+        },
+        {
+          "id": "kane",
+          "name": "Kane",
+          "tag": "The Big Red Machine",
+          "consensusKeep": 41,
+          "rarityBonus": 24
+        }
+      ]
+    },
+    {
+      "id": "kc-002",
+      "title": "Keep 3 / Cut 3: Finisher Survival",
+      "keepLimit": 3,
+      "cutLimit": 3,
+      "items": [
+        {
+          "id": "sweetchinmusic",
+          "name": "Sweet Chin Music",
+          "tag": "Shawn Michaels",
+          "consensusKeep": 91,
+          "rarityBonus": 4
+        },
+        {
+          "id": "stonecoldstunner",
+          "name": "Stone Cold Stunner",
+          "tag": "Stone Cold Steve Austin",
+          "consensusKeep": 89,
+          "rarityBonus": 4
+        },
+        {
+          "id": "tombstonepiledriver",
+          "name": "Tombstone Piledriver",
+          "tag": "The Undertaker",
+          "consensusKeep": 86,
+          "rarityBonus": 6
+        },
+        {
+          "id": "rockbottom",
+          "name": "Rock Bottom",
+          "tag": "The Rock",
+          "consensusKeep": 78,
+          "rarityBonus": 9
+        },
+        {
+          "id": "pedigree",
+          "name": "Pedigree",
+          "tag": "Triple H",
+          "consensusKeep": 64,
+          "rarityBonus": 14
+        },
+        {
+          "id": "chokeslam",
+          "name": "Chokeslam",
+          "tag": "Kane / Big Show",
+          "consensusKeep": 43,
+          "rarityBonus": 23
+        }
+      ]
+    },
+    {
+      "id": "kc-003",
+      "title": "Keep 3 / Cut 3: Ruthless Aggression Core",
+      "keepLimit": 3,
+      "cutLimit": 3,
+      "items": [
+        {
+          "id": "johncena",
+          "name": "John Cena",
+          "tag": "Never Give Up",
+          "consensusKeep": 90,
+          "rarityBonus": 4
+        },
+        {
+          "id": "brocklesnar",
+          "name": "Brock Lesnar",
+          "tag": "The Next Big Thing",
+          "consensusKeep": 83,
+          "rarityBonus": 7
+        },
+        {
+          "id": "kurtangle",
+          "name": "Kurt Angle",
+          "tag": "Olympic hero",
+          "consensusKeep": 80,
+          "rarityBonus": 8
+        },
+        {
+          "id": "randyorton",
+          "name": "Randy Orton",
+          "tag": "The Legend Killer",
+          "consensusKeep": 73,
+          "rarityBonus": 11
+        },
+        {
+          "id": "edge",
+          "name": "Edge",
+          "tag": "Rated-R Superstar",
+          "consensusKeep": 69,
+          "rarityBonus": 12
+        },
+        {
+          "id": "batista",
+          "name": "Batista",
+          "tag": "The Animal",
+          "consensusKeep": 56,
+          "rarityBonus": 18
+        }
+      ]
+    },
+    {
+      "id": "kc-004",
+      "title": "Keep 3 / Cut 3: Nitro Night Cuts",
+      "keepLimit": 3,
+      "cutLimit": 3,
+      "items": [
+        {
+          "id": "sting",
+          "name": "Sting",
+          "tag": "The Icon",
+          "consensusKeep": 92,
+          "rarityBonus": 3
+        },
+        {
+          "id": "ricflair",
+          "name": "Ric Flair",
+          "tag": "The Nature Boy",
+          "consensusKeep": 90,
+          "rarityBonus": 4
+        },
+        {
+          "id": "goldberg",
+          "name": "Goldberg",
+          "tag": "Undefeated streak",
+          "consensusKeep": 79,
+          "rarityBonus": 8
+        },
+        {
+          "id": "randysavage",
+          "name": "Randy Savage",
+          "tag": "Macho Man",
+          "consensusKeep": 74,
+          "rarityBonus": 10
+        },
+        {
+          "id": "diamonddallaspage",
+          "name": "Diamond Dallas Page",
+          "tag": "Diamond Cutter",
+          "consensusKeep": 61,
+          "rarityBonus": 16
+        },
+        {
+          "id": "bookert",
+          "name": "Booker T",
+          "tag": "Harlem Heat",
+          "consensusKeep": 53,
+          "rarityBonus": 19
+        }
+      ]
+    }
+  ],
+  "auction_build": [
+    {
+      "id": "ab-20-001",
+      "date": "2026-12-06",
+      "title": "$20 Blind Match Card Battle (5 Slots · 10 Matches)",
+      "budget": 20,
+      "slotsPerPlayer": 5,
+      "poolSize": 10,
+      "opponentName": "Rival Booker",
+      "pool": [
+        {
+          "id": "m1",
+          "name": "Hell in a Cell",
+          "rating": 95,
+          "idealSlot": 4,
+          "aiMaxBid": 6
+        },
+        {
+          "id": "m2",
+          "name": "Tables, Ladders & Chairs",
+          "rating": 93,
+          "idealSlot": 3,
+          "aiMaxBid": 5
+        },
+        {
+          "id": "m3",
+          "name": "Iron Man Match (60 Min)",
+          "rating": 88,
+          "idealSlot": 4,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m4",
+          "name": "Submission Match",
+          "rating": 82,
+          "idealSlot": 2,
+          "aiMaxBid": 3
+        },
+        {
+          "id": "m5",
+          "name": "No Holds Barred",
+          "rating": 86,
+          "idealSlot": 2,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m6",
+          "name": "2-out-of-3 Falls",
+          "rating": 85,
+          "idealSlot": 1,
+          "aiMaxBid": 3
+        },
+        {
+          "id": "m7",
+          "name": "Steel Cage Match",
+          "rating": 84,
+          "idealSlot": 3,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m8",
+          "name": "Last Man Standing",
+          "rating": 87,
+          "idealSlot": 3,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m9",
+          "name": "Standard 1-on-1 Opener",
+          "rating": 80,
+          "idealSlot": 0,
+          "aiMaxBid": 3
+        },
+        {
+          "id": "m10",
+          "name": "Mixed Tag / 6-Man Sprint",
+          "rating": 65,
+          "idealSlot": 1,
+          "aiMaxBid": 1
+        }
+      ]
+    },
+    {
+      "id": "ab-20-002",
+      "title": "$20 Dream Card: WrestleMania Showdown",
+      "budget": 20,
+      "slotsPerPlayer": 5,
+      "poolSize": 10,
+      "opponentName": "Rival Booker",
+      "pool": [
+        {
+          "id": "m1",
+          "name": "Austin vs The Rock",
+          "rating": 97,
+          "idealSlot": 4,
+          "aiMaxBid": 6
+        },
+        {
+          "id": "m2",
+          "name": "Undertaker vs Shawn Michaels",
+          "rating": 96,
+          "idealSlot": 3,
+          "aiMaxBid": 6
+        },
+        {
+          "id": "m3",
+          "name": "Cena vs Orton",
+          "rating": 88,
+          "idealSlot": 3,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m4",
+          "name": "Bret Hart vs Shawn Michaels",
+          "rating": 92,
+          "idealSlot": 4,
+          "aiMaxBid": 5
+        },
+        {
+          "id": "m5",
+          "name": "Hogan vs Andre the Giant",
+          "rating": 90,
+          "idealSlot": 4,
+          "aiMaxBid": 5
+        },
+        {
+          "id": "m6",
+          "name": "Flair vs Steamboat",
+          "rating": 86,
+          "idealSlot": 2,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m7",
+          "name": "Rey Mysterio vs Eddie Guerrero",
+          "rating": 84,
+          "idealSlot": 1,
+          "aiMaxBid": 3
+        },
+        {
+          "id": "m8",
+          "name": "CM Punk vs John Cena",
+          "rating": 89,
+          "idealSlot": 3,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m9",
+          "name": "Hardys vs Dudleys vs Edge & Christian",
+          "rating": 87,
+          "idealSlot": 2,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m10",
+          "name": "Opening Six-Man Tag",
+          "rating": 70,
+          "idealSlot": 0,
+          "aiMaxBid": 1
+        }
+      ]
+    },
+    {
+      "id": "ab-20-003",
+      "title": "$20 Blind Roster Draft: Attitude Era",
+      "budget": 20,
+      "slotsPerPlayer": 5,
+      "poolSize": 10,
+      "opponentName": "Rival Booker",
+      "pool": [
+        {
+          "id": "m1",
+          "name": "Stone Cold Steve Austin",
+          "rating": 98,
+          "idealSlot": 4,
+          "aiMaxBid": 6
+        },
+        {
+          "id": "m2",
+          "name": "The Rock",
+          "rating": 97,
+          "idealSlot": 4,
+          "aiMaxBid": 6
+        },
+        {
+          "id": "m3",
+          "name": "The Undertaker",
+          "rating": 93,
+          "idealSlot": 3,
+          "aiMaxBid": 5
+        },
+        {
+          "id": "m4",
+          "name": "Triple H",
+          "rating": 92,
+          "idealSlot": 3,
+          "aiMaxBid": 5
+        },
+        {
+          "id": "m5",
+          "name": "Mankind",
+          "rating": 88,
+          "idealSlot": 2,
+          "aiMaxBid": 4
+        },
+        {
+          "id": "m6",
+          "name": "Kane",
+          "rating": 82,
+          "idealSlot": 2,
+          "aiMaxBid": 3
+        },
+        {
+          "id": "m7",
+          "name": "Chyna",
+          "rating": 78,
+          "idealSlot": 1,
+          "aiMaxBid": 3
+        },
+        {
+          "id": "m8",
+          "name": "X-Pac",
+          "rating": 74,
+          "idealSlot": 1,
+          "aiMaxBid": 2
+        },
+        {
+          "id": "m9",
+          "name": "Road Dogg",
+          "rating": 68,
+          "idealSlot": 0,
+          "aiMaxBid": 1
+        },
+        {
+          "id": "m10",
+          "name": "Billy Gunn",
+          "rating": 66,
+          "idealSlot": 0,
+          "aiMaxBid": 1
+        }
+      ]
+    }
+  ],
+  "top5_countdown": [
+    {
+      "id": "t5-shuf-001",
+      "date": "2026-12-06",
+      "title": "Top 5 Iconic Entrance Moments (Shuffled Order, #1 Last)",
+      "revealOrder": [
+        2,
+        4,
+        5,
+        3,
+        1
+      ],
+      "entries": [
+        {
+          "rank": 5,
+          "answer": "Edge",
+          "aliases": [
+            "edge",
+            "rated r"
+          ],
+          "videoUrl": "",
+          "clue": "Smoke & Metalingus riff"
+        },
+        {
+          "rank": 4,
+          "answer": "Triple H",
+          "aliases": [
+            "triple h",
+            "hhh",
+            "hunter"
+          ],
+          "videoUrl": "",
+          "clue": "Water bottle spray on the apron"
+        },
+        {
+          "rank": 3,
+          "answer": "The Undertaker",
+          "aliases": [
+            "undertaker",
+            "taker"
+          ],
+          "videoUrl": "",
+          "clue": "Arena lights out & gong"
+        },
+        {
+          "rank": 2,
+          "answer": "The Rock",
+          "aliases": [
+            "the rock",
+            "rock",
+            "dwayne"
+          ],
+          "videoUrl": "",
+          "clue": "Raised eyebrow & People's Eyebrow"
+        },
+        {
+          "rank": 1,
+          "answer": "Stone Cold Steve Austin",
+          "aliases": [
+            "stone cold",
+            "austin",
+            "steve austin"
+          ],
+          "videoUrl": "",
+          "clue": "Glass shatters & loudest pop ever"
+        }
+      ]
+    },
+    {
+      "id": "t5-001",
+      "title": "Reign Kings",
+      "basis": "record",
+      "revealOrder": [
+        3,
+        5,
+        2,
+        4,
+        1
+      ],
+      "entries": [
+        {
+          "rank": 1,
+          "answer": "Bruno Sammartino",
+          "aliases": [
+            "Sammartino"
+          ],
+          "videoUrl": "",
+          "clue": "Italian-born Pittsburgh icon of the 1960s",
+          "hint": "Won the title in 48 seconds over Buddy Rogers · Initials: B.S.",
+          "stat": "2,803 days (1963-71)"
+        },
+        {
+          "rank": 2,
+          "answer": "Bob Backlund",
+          "aliases": [
+            "Backlund"
+          ],
+          "videoUrl": "",
+          "clue": "Clean-cut champion who beat Superstar Billy Graham in 1978",
+          "hint": "Lost the belt to the Iron Sheik in 1983 · Initials: B.B.",
+          "stat": "2,135 days (1978-83)"
+        },
+        {
+          "rank": 3,
+          "answer": "Hulk Hogan",
+          "aliases": [
+            "Hogan",
+            "Hollywood Hogan",
+            "Hulkster"
+          ],
+          "videoUrl": "",
+          "clue": "Ended the Iron Sheik's reign in January 1984",
+          "hint": "Hulkamania ran wild · Initials: H.H.",
+          "stat": "1,474 days (1984-88)"
+        },
+        {
+          "rank": 4,
+          "answer": "Roman Reigns",
+          "aliases": [
+            "Reigns"
+          ],
+          "videoUrl": "",
+          "clue": "Universal Champion for more than three straight years",
+          "hint": "Led The Bloodline as the Tribal Chief · Initials: R.R.",
+          "stat": "1,316 days (2020-24)"
+        },
+        {
+          "rank": 5,
+          "answer": "Pedro Morales",
+          "aliases": [
+            "Morales"
+          ],
+          "videoUrl": "",
+          "clue": "Puerto Rican star of the early 1970s Madison Square Garden era",
+          "hint": "Beat Ivan Koloff for the title in 1971 · Initials: P.M.",
+          "stat": "1,027 days (1971-73)"
+        }
+      ],
+      "decoys": [
+        "Ric Flair",
+        "John Cena",
+        "Triple H",
+        "Brock Lesnar",
+        "Randy Orton",
+        "Stone Cold Steve Austin",
+        "The Rock",
+        "Shawn Michaels",
+        "Bret Hart",
+        "Big Show"
+      ]
+    },
+    {
+      "id": "t5-002",
+      "title": "Attitude Era Icons",
+      "basis": "poll",
+      "revealOrder": [
+        4,
+        2,
+        5,
+        3,
+        1
+      ],
+      "entries": [
+        {
+          "rank": 1,
+          "answer": "Stone Cold Steve Austin",
+          "aliases": [
+            "Steve Austin",
+            "Stone Cold",
+            "Austin"
+          ],
+          "videoUrl": "",
+          "clue": "Beer-guzzling rebel who feuded with the boss",
+          "hint": "Nicknamed the Texas Rattlesnake · Finisher: the Stunner",
+          "stat": "Finisher: Stone Cold Stunner"
+        },
+        {
+          "rank": 2,
+          "answer": "The Rock",
+          "aliases": [
+            "Rock",
+            "Dwayne Johnson",
+            "The Great One"
+          ],
+          "videoUrl": "",
+          "clue": "Third-generation star who led the Nation of Domination",
+          "hint": "Asks if you smell what he is cooking · Finisher: Rock Bottom",
+          "stat": "Finisher: Rock Bottom"
+        },
+        {
+          "rank": 3,
+          "answer": "The Undertaker",
+          "aliases": [
+            "Undertaker",
+            "Taker",
+            "The Deadman"
+          ],
+          "videoUrl": "",
+          "clue": "Supernatural force with a famous Streak",
+          "hint": "Led the Ministry of Darkness · Finisher: Tombstone Piledriver",
+          "stat": "Finisher: Tombstone Piledriver"
+        },
+        {
+          "rank": 4,
+          "answer": "Triple H",
+          "aliases": [
+            "HHH",
+            "Hunter Hearst Helmsley",
+            "The Game"
+          ],
+          "videoUrl": "",
+          "clue": "Co-founder of D-Generation X",
+          "hint": "Known as The Game · Finisher: Pedigree",
+          "stat": "Finisher: Pedigree"
+        },
+        {
+          "rank": 5,
+          "answer": "Mankind",
+          "aliases": [
+            "Mick Foley",
+            "Cactus Jack",
+            "Dude Love",
+            "Foley"
+          ],
+          "videoUrl": "",
+          "clue": "Hardcore legend who took a famous fall off Hell in a Cell in 1998",
+          "hint": "Has a sock puppet pal named Mr. Socko · Finisher: Mandible Claw",
+          "stat": "Finisher: Mandible Claw"
+        }
+      ],
+      "decoys": [
+        "Kane",
+        "Chris Jericho",
+        "Edge",
+        "Big Show",
+        "X-Pac",
+        "Kurt Angle",
+        "Booker T",
+        "Road Dogg",
+        "Billy Gunn",
+        "Shawn Michaels"
+      ]
+    },
+    {
+      "id": "t5-003",
+      "title": "Tag Team Titans",
+      "basis": "poll",
+      "revealOrder": [
+        2,
+        4,
+        3,
+        5,
+        1
+      ],
+      "entries": [
+        {
+          "rank": 1,
+          "answer": "Legion of Doom",
+          "aliases": [
+            "Road Warriors",
+            "LOD",
+            "Hawk and Animal"
+          ],
+          "videoUrl": "",
+          "clue": "Painted-face powerhouse duo from the 1980s",
+          "hint": "Famous for spiked shoulder pads and the Doomsday Device · Hawk and Animal",
+          "stat": "Hawk & Animal"
+        },
+        {
+          "rank": 2,
+          "answer": "The Dudley Boyz",
+          "aliases": [
+            "Dudley Boyz",
+            "Dudleys",
+            "Bubba Ray and D-Von"
+          ],
+          "videoUrl": "",
+          "clue": "ECW-bred brothers who put opponents through furniture",
+          "hint": "Their finisher is called 3D · They shout: Get the tables!",
+          "stat": "Bubba Ray & D-Von"
+        },
+        {
+          "rank": 3,
+          "answer": "The Hardy Boyz",
+          "aliases": [
+            "Hardy Boyz",
+            "Hardys",
+            "Matt and Jeff"
+          ],
+          "videoUrl": "",
+          "clue": "North Carolina brothers famous for daredevil TLC matches",
+          "hint": "Their Team Xtreme partner was Lita · Matt and Jeff",
+          "stat": "Matt & Jeff Hardy"
+        },
+        {
+          "rank": 4,
+          "answer": "The Hart Foundation",
+          "aliases": [
+            "Hart Foundation",
+            "Hitman and Anvil"
+          ],
+          "videoUrl": "",
+          "clue": "Pink-and-black clad Canadian team of the late 1980s",
+          "hint": "Managed by Jimmy Hart · The Hitman and The Anvil",
+          "stat": "Bret Hart & Jim Neidhart"
+        },
+        {
+          "rank": 5,
+          "answer": "The New Day",
+          "aliases": [
+            "New Day"
+          ],
+          "videoUrl": "",
+          "clue": "Trio that turned positivity into a record-setting tag run",
+          "hint": "They sell a cereal called Booty-O's · Kofi, Big E and Xavier",
+          "stat": "Kofi, Big E & Xavier Woods"
+        }
+      ],
+      "decoys": [
+        "Demolition",
+        "Edge & Christian",
+        "The APA",
+        "The Usos",
+        "The Rockers",
+        "The British Bulldogs",
+        "The Bushwhackers",
+        "The Brothers of Destruction",
+        "The Bella Twins",
+        "The Outsiders"
+      ]
+    },
+    {
+      "id": "t5-004",
+      "title": "Women's Division Greats",
+      "basis": "poll",
+      "revealOrder": [
+        5,
+        3,
+        4,
+        2,
+        1
+      ],
+      "entries": [
+        {
+          "rank": 1,
+          "answer": "Charlotte Flair",
+          "aliases": [
+            "Charlotte"
+          ],
+          "videoUrl": "",
+          "clue": "Second-generation Queen of the Four Horsewomen",
+          "hint": "Daughter of a 16-time world champion · Finisher: Figure-Eight Leg Lock",
+          "stat": "Figure-Eight Leg Lock"
+        },
+        {
+          "rank": 2,
+          "answer": "Trish Stratus",
+          "aliases": [
+            "Trish"
+          ],
+          "videoUrl": "",
+          "clue": "Canadian fitness model turned seven-time Women's Champion",
+          "hint": "Finisher: Stratusfaction · Hall of Famer from Toronto",
+          "stat": "Stratusfaction"
+        },
+        {
+          "rank": 3,
+          "answer": "Lita",
+          "aliases": [
+            "Amy Dumas"
+          ],
+          "videoUrl": "",
+          "clue": "High-flying pioneer of the Attitude Era",
+          "hint": "Teamed with Matt and Jeff Hardy as Team Xtreme · Finisher: Twist of Fate",
+          "stat": "Twist of Fate"
+        },
+        {
+          "rank": 4,
+          "answer": "Becky Lynch",
+          "aliases": [
+            "Becky",
+            "The Man"
+          ],
+          "videoUrl": "",
+          "clue": "Irish star who proclaimed herself The Man",
+          "hint": "Main-evented WrestleMania 35 in 2019 · Finisher: Dis-Arm-Her",
+          "stat": "Dis-Arm-Her"
+        },
+        {
+          "rank": 5,
+          "answer": "Sasha Banks",
+          "aliases": [
+            "Mercedes Mone",
+            "Mercedes Moné",
+            "Sasha"
+          ],
+          "videoUrl": "",
+          "clue": "Self-proclaimed Legit Boss",
+          "hint": "Finisher: Bank Statement · Now performs as Mercedes Moné",
+          "stat": "Bank Statement"
+        }
+      ],
+      "decoys": [
+        "Bayley",
+        "Asuka",
+        "Alexa Bliss",
+        "Rhea Ripley",
+        "Chyna",
+        "Beth Phoenix",
+        "Mickie James",
+        "Natalya"
+      ]
+    }
+  ],
+  "two_column_sort": [
+    {
+      "id": "tc-draft-001",
+      "date": "2026-12-06",
+      "title": "Category Draft Battle",
+      "playerALabel": "Player 1 Column",
+      "playerBLabel": "Player 2 Column",
+      "playerASecretCategory": "Won a Royal Rumble",
+      "playerBSecretCategory": "Held the WWE Championship",
+      "goalCount": 3,
+      "pool": [
+        {
+          "name": "Rey Mysterio",
+          "fits": [
+            "playerASecretCategory"
+          ]
+        },
+        {
+          "name": "John Cena",
+          "fits": [
+            "playerASecretCategory",
+            "playerBSecretCategory"
+          ]
+        },
+        {
+          "name": "CM Punk",
+          "fits": [
+            "playerBSecretCategory"
+          ]
+        },
+        {
+          "name": "Shinsuke Nakamura",
+          "fits": [
+            "playerASecretCategory"
+          ]
+        },
+        {
+          "name": "Bray Wyatt",
+          "fits": [
+            "playerBSecretCategory"
+          ]
+        },
+        {
+          "name": "Edge",
+          "fits": [
+            "playerASecretCategory",
+            "playerBSecretCategory"
+          ]
+        },
+        {
+          "name": "The Miz",
+          "fits": [
+            "playerBSecretCategory"
+          ]
+        },
+        {
+          "name": "Ric Flair",
+          "fits": [
+            "playerASecretCategory",
+            "playerBSecretCategory"
+          ]
+        }
+      ]
+    }
+  ],
+  "tiered_quiz": [
+    {
+      "id": "tq-5tier-001",
+      "date": "2026-12-06",
+      "title": "5-Tier Krillion Ladder",
+      "tiers": [
+        {
+          "tier": "Jobber",
+          "points": 10,
+          "question": "Who won the 2024 Men's Royal Rumble?",
+          "options": [
+            "Cody Rhodes",
+            "CM Punk",
+            "Gunther",
+            "Drew McIntyre"
+          ],
+          "answer": "Cody Rhodes"
+        },
+        {
+          "tier": "Opener",
+          "points": 30,
+          "question": "Which brand drafted Seth Rollins first in the 2023 WWE Draft?",
+          "options": [
+            "Raw",
+            "SmackDown",
+            "NXT",
+            "Free Agent"
+          ],
+          "answer": "Raw"
+        },
+        {
+          "tier": "Midcard",
+          "points": 60,
+          "question": "Who held the Intercontinental Title for a record 666 days, until losing it at WrestleMania XL?",
+          "options": [
+            "Gunther",
+            "Chad Gable",
+            "Honky Tonk Man",
+            "The Miz"
+          ],
+          "answer": "Gunther"
+        },
+        {
+          "tier": "Main Event",
+          "points": 85,
+          "question": "Which wrestler cashed in Money in the Bank at WrestleMania 31?",
+          "options": [
+            "Seth Rollins",
+            "Dean Ambrose",
+            "Dolph Ziggler",
+            "Damian Priest"
+          ],
+          "answer": "Seth Rollins"
+        },
+        {
+          "tier": "Hall of Fame",
+          "points": 100,
+          "question": "Who defeated Bret Hart at Survivor Series 1997 to win his third WWF Championship?",
+          "options": [
+            "Shawn Michaels",
+            "Stone Cold",
+            "Triple H",
+            "The Undertaker"
+          ],
+          "answer": "Shawn Michaels"
+        }
+      ]
+    }
+  ],
+  "higher_lower": [
+    {
+      "id": "hl-20-001",
+      "date": "2026-12-06",
+      "title": "Who Has More World Title Reigns? (20 Matchups)",
+      "question": "Who has more combined WWE/World Championship reigns?",
+      "statLabel": "World Title Reigns",
+      "contenders": [
+        {
+          "name": "John Cena",
+          "value": 17
+        },
+        {
+          "name": "Randy Orton",
+          "value": 14
+        },
+        {
+          "name": "Triple H",
+          "value": 14
+        },
+        {
+          "name": "Edge",
+          "value": 11
+        },
+        {
+          "name": "Brock Lesnar",
+          "value": 10
+        },
+        {
+          "name": "Stone Cold Steve Austin",
+          "value": 6
+        },
+        {
+          "name": "CM Punk",
+          "value": 6
+        },
+        {
+          "name": "Bret Hart",
+          "value": 7
+        },
+        {
+          "name": "Shawn Michaels",
+          "value": 4
+        },
+        {
+          "name": "Kurt Angle",
+          "value": 6
+        },
+        {
+          "name": "Roman Reigns",
+          "value": 5
+        },
+        {
+          "name": "Seth Rollins",
+          "value": 6
+        },
+        {
+          "name": "The Undertaker",
+          "value": 7
+        },
+        {
+          "name": "Chris Jericho",
+          "value": 6
+        },
+        {
+          "name": "Rey Mysterio",
+          "value": 3
+        },
+        {
+          "name": "The Miz",
+          "value": 2
+        },
+        {
+          "name": "Sheamus",
+          "value": 4
+        },
+        {
+          "name": "Daniel Bryan",
+          "value": 5
+        },
+        {
+          "name": "AJ Styles",
+          "value": 2
+        },
+        {
+          "name": "Cody Rhodes",
+          "value": 2
+        },
+        {
+          "name": "Drew McIntyre",
+          "value": 3
+        }
+      ]
+    }
+  ],
+  "the_ladder": [
+    {
+      "id": "tl-10-001",
+      "date": "2026-12-06",
+      "title": "Top 10 Most Frequent John Cena PPV/PLE Opponents",
+      "prompt": "Type names to fill #1 through #10 on the ladder.",
+      "entries": [
+        {
+          "rank": 1,
+          "answer": "Randy Orton",
+          "aliases": [
+            "orton",
+            "randy"
+          ],
+          "value": "22 matches"
+        },
+        {
+          "rank": 2,
+          "answer": "Big Show",
+          "aliases": [
+            "big show",
+            "paul wight"
+          ],
+          "value": "13 matches"
+        },
+        {
+          "rank": 3,
+          "answer": "Edge",
+          "aliases": [
+            "edge",
+            "adam copeland"
+          ],
+          "value": "12 matches"
+        },
+        {
+          "rank": 4,
+          "answer": "John Bradshaw Layfield",
+          "aliases": [
+            "jbl",
+            "bradshaw"
+          ],
+          "value": "10 matches"
+        },
+        {
+          "rank": 5,
+          "answer": "CM Punk",
+          "aliases": [
+            "punk",
+            "cm punk"
+          ],
+          "value": "9 matches"
+        },
+        {
+          "rank": 6,
+          "answer": "The Miz",
+          "aliases": [
+            "miz",
+            "mike mizanin"
+          ],
+          "value": "8 matches"
+        },
+        {
+          "rank": 7,
+          "answer": "Alberto Del Rio",
+          "aliases": [
+            "del rio",
+            "alberto"
+          ],
+          "value": "7 matches"
+        },
+        {
+          "rank": 8,
+          "answer": "Batista",
+          "aliases": [
+            "batista",
+            "dave bautista"
+          ],
+          "value": "7 matches"
+        },
+        {
+          "rank": 9,
+          "answer": "Bray Wyatt",
+          "aliases": [
+            "bray wyatt",
+            "wyatt",
+            "the fiend"
+          ],
+          "value": "6 matches"
+        },
+        {
+          "rank": 10,
+          "answer": "Kane",
+          "aliases": [
+            "kane",
+            "glenn jacobs"
+          ],
+          "value": "6 matches"
+        }
+      ]
+    }
+  ],
+  "draft_grid": [
+    {
+      "id": "dg-3x3-001",
+      "date": "2026-12-06",
+      "title": "3x3 Grid: Titles & Briefcases",
+      "guesses": 9,
+      "winAt": 6,
+      "rows": [
+        {
+          "label": "Royal Rumble winner",
+          "tag": "RR"
+        },
+        {
+          "label": "Money in the Bank winner",
+          "tag": "MITB"
+        },
+        {
+          "label": "WWE Champion",
+          "tag": "WWE"
+        }
+      ],
+      "cols": [
+        {
+          "label": "Tag Team Champion",
+          "tag": "TAG"
+        },
+        {
+          "label": "Intercontinental Champion",
+          "tag": "IC"
+        },
+        {
+          "label": "United States Champion",
+          "tag": "US"
+        }
+      ],
+      "pool": [
+        {
+          "name": "Edge",
+          "tags": [
+            "RR",
+            "MITB",
+            "WWE",
+            "TAG",
+            "IC",
+            "US"
+          ],
+          "pickPct": 41
+        },
+        {
+          "name": "Randy Orton",
+          "tags": [
+            "RR",
+            "MITB",
+            "WWE",
+            "TAG",
+            "IC"
+          ],
+          "pickPct": 38
+        },
+        {
+          "name": "John Cena",
+          "tags": [
+            "RR",
+            "MITB",
+            "WWE",
+            "TAG",
+            "US"
+          ],
+          "pickPct": 62
+        },
+        {
+          "name": "Seth Rollins",
+          "tags": [
+            "RR",
+            "MITB",
+            "WWE",
+            "TAG",
+            "IC",
+            "US"
+          ],
+          "pickPct": 33
+        },
+        {
+          "name": "Dean Ambrose",
+          "tags": [
+            "MITB",
+            "WWE",
+            "TAG",
+            "IC",
+            "US"
+          ],
+          "pickPct": 21
+        },
+        {
+          "name": "The Miz",
+          "tags": [
+            "MITB",
+            "WWE",
+            "TAG",
+            "IC",
+            "US"
+          ],
+          "pickPct": 18
+        },
+        {
+          "name": "Daniel Bryan",
+          "tags": [
+            "MITB",
+            "WWE",
+            "TAG",
+            "IC",
+            "US"
+          ],
+          "pickPct": 20
+        },
+        {
+          "name": "CM Punk",
+          "tags": [
+            "MITB",
+            "WWE",
+            "TAG"
+          ],
+          "pickPct": 19
+        },
+        {
+          "name": "Kane",
+          "tags": [
+            "MITB",
+            "WWE",
+            "TAG"
+          ],
+          "pickPct": 16
+        },
+        {
+          "name": "Stone Cold Steve Austin",
+          "tags": [
+            "RR",
+            "WWE",
+            "TAG",
+            "IC",
+            "US"
+          ],
+          "pickPct": 52
+        },
+        {
+          "name": "Triple H",
+          "tags": [
+            "RR",
+            "WWE",
+            "TAG",
+            "IC"
+          ],
+          "pickPct": 44
+        },
+        {
+          "name": "Shawn Michaels",
+          "tags": [
+            "RR",
+            "WWE",
+            "TAG",
+            "IC"
+          ],
+          "pickPct": 36
+        },
+        {
+          "name": "Batista",
+          "tags": [
+            "RR",
+            "WWE",
+            "TAG"
+          ],
+          "pickPct": 14
+        },
+        {
+          "name": "Roman Reigns",
+          "tags": [
+            "RR",
+            "WWE",
+            "TAG",
+            "US"
+          ],
+          "pickPct": 34
+        },
+        {
+          "name": "Brock Lesnar",
+          "tags": [
+            "RR",
+            "WWE"
+          ],
+          "pickPct": 10
+        }
+      ]
+    }
+  ],
+  "score_target": [
+    {
+      "id": "st-30-001",
+      "date": "2026-12-06",
+      "title": "Hit 30 World Title Reigns",
+      "statLabel": "world title reigns",
+      "target": 30,
+      "slots": 3,
+      "tolerance": 3,
+      "pool": [
+        {
+          "name": "John Cena",
+          "value": 17
+        },
+        {
+          "name": "Randy Orton",
+          "value": 14
+        },
+        {
+          "name": "Triple H",
+          "value": 14
+        },
+        {
+          "name": "Edge",
+          "value": 11
+        },
+        {
+          "name": "Brock Lesnar",
+          "value": 10
+        },
+        {
+          "name": "The Undertaker",
+          "value": 7
+        },
+        {
+          "name": "Bret Hart",
+          "value": 7
+        },
+        {
+          "name": "Stone Cold Steve Austin",
+          "value": 6
+        },
+        {
+          "name": "CM Punk",
+          "value": 6
+        },
+        {
+          "name": "Roman Reigns",
+          "value": 5
+        }
+      ]
+    }
+  ],
+  "bankers_board": [
+    {
+      "id": "bb-week-001",
+      "date": "2026-12-06",
+      "title": "Weekly TV Fantasy: Banker's Board",
+      "stages": [
+        {
+          "stageId": "mens_singles",
+          "label": "Stage 1: Men's Singles",
+          "picksRequired": 1,
+          "eliminationRounds": [
+            4,
+            4,
+            1
+          ],
+          "pool": [
+            {
+              "id": "cody",
+              "name": "Cody Rhodes",
+              "brand": "SmackDown",
+              "tier": "Main Event",
+              "weeklyFantasyPts": 28
+            },
+            {
+              "id": "punk",
+              "name": "CM Punk",
+              "brand": "Raw",
+              "tier": "Main Event",
+              "weeklyFantasyPts": 26
+            },
+            {
+              "id": "gunther",
+              "name": "Gunther",
+              "brand": "Raw",
+              "tier": "Main Event",
+              "weeklyFantasyPts": 24
+            },
+            {
+              "id": "seth",
+              "name": "Seth Rollins",
+              "brand": "Raw",
+              "tier": "Main Event",
+              "weeklyFantasyPts": 22
+            },
+            {
+              "id": "la_knight",
+              "name": "LA Knight",
+              "brand": "SmackDown",
+              "tier": "Upper Midcard",
+              "weeklyFantasyPts": 18
+            },
+            {
+              "id": "jey",
+              "name": "Jey Uso",
+              "brand": "Raw",
+              "tier": "Upper Midcard",
+              "weeklyFantasyPts": 17
+            },
+            {
+              "id": "bron",
+              "name": "Bron Breakker",
+              "brand": "Raw",
+              "tier": "Midcard",
+              "weeklyFantasyPts": 15
+            },
+            {
+              "id": "theory",
+              "name": "Austin Theory",
+              "brand": "SmackDown",
+              "tier": "Midcard",
+              "weeklyFantasyPts": 10
+            },
+            {
+              "id": "melo",
+              "name": "Carmelo Hayes",
+              "brand": "SmackDown",
+              "tier": "Midcard",
+              "weeklyFantasyPts": 11
+            },
+            {
+              "id": "oba",
+              "name": "Oba Femi",
+              "brand": "NXT",
+              "tier": "NXT Star",
+              "weeklyFantasyPts": 14
+            },
+            {
+              "id": "trick",
+              "name": "Trick Williams",
+              "brand": "NXT",
+              "tier": "NXT Star",
+              "weeklyFantasyPts": 13
+            },
+            {
+              "id": "waller",
+              "name": "Grayson Waller",
+              "brand": "SmackDown",
+              "tier": "Undercard",
+              "weeklyFantasyPts": 6
+            },
+            {
+              "id": "tozawa",
+              "name": "Akira Tozawa",
+              "brand": "Raw",
+              "tier": "Undercard",
+              "weeklyFantasyPts": 4
+            },
+            {
+              "id": "kit",
+              "name": "Kit Wilson",
+              "brand": "SmackDown",
+              "tier": "Undercard",
+              "weeklyFantasyPts": 2
+            }
+          ],
+          "bankerOffers": [
+            {
+              "id": "drew",
+              "name": "Drew McIntyre",
+              "brand": "Raw",
+              "weeklyFantasyPts": 20
+            },
+            {
+              "id": "sami",
+              "name": "Sami Zayn",
+              "brand": "Raw",
+              "weeklyFantasyPts": 16
+            },
+            {
+              "id": "priest",
+              "name": "Damian Priest",
+              "brand": "Raw",
+              "weeklyFantasyPts": 14
+            },
+            {
+              "id": "dom",
+              "name": "Dominik Mysterio",
+              "brand": "Raw",
+              "weeklyFantasyPts": 11
+            }
+          ]
+        },
+        {
+          "stageId": "womens_singles",
+          "label": "Stage 2: Women's Singles",
+          "picksRequired": 1,
+          "eliminationRounds": [
+            4,
+            4,
+            1
+          ],
+          "pool": [
+            {
+              "id": "rhea",
+              "name": "Rhea Ripley",
+              "brand": "Raw",
+              "tier": "Main Event",
+              "weeklyFantasyPts": 27
+            },
+            {
+              "id": "bianca",
+              "name": "Bianca Belair",
+              "brand": "SmackDown",
+              "tier": "Main Event",
+              "weeklyFantasyPts": 25
+            },
+            {
+              "id": "liv",
+              "name": "Liv Morgan",
+              "brand": "Raw",
+              "tier": "Main Event",
+              "weeklyFantasyPts": 23
+            },
+            {
+              "id": "iyo",
+              "name": "IYO SKY",
+              "brand": "Raw",
+              "tier": "Upper Midcard",
+              "weeklyFantasyPts": 19
+            },
+            {
+              "id": "tiffany",
+              "name": "Tiffany Stratton",
+              "brand": "SmackDown",
+              "tier": "Upper Midcard",
+              "weeklyFantasyPts": 18
+            },
+            {
+              "id": "bayley",
+              "name": "Bayley",
+              "brand": "SmackDown",
+              "tier": "Upper Midcard",
+              "weeklyFantasyPts": 16
+            },
+            {
+              "id": "lyra",
+              "name": "Lyra Valkyria",
+              "brand": "Raw",
+              "tier": "Midcard",
+              "weeklyFantasyPts": 13
+            },
+            {
+              "id": "chelsea",
+              "name": "Chelsea Green",
+              "brand": "SmackDown",
+              "tier": "Midcard",
+              "weeklyFantasyPts": 11
+            },
+            {
+              "id": "giulia",
+              "name": "Giulia",
+              "brand": "NXT",
+              "tier": "NXT Star",
+              "weeklyFantasyPts": 15
+            },
+            {
+              "id": "roxanne",
+              "name": "Roxanne Perez",
+              "brand": "NXT",
+              "tier": "NXT Star",
+              "weeklyFantasyPts": 14
+            },
+            {
+              "id": "piper",
+              "name": "Piper Niven",
+              "brand": "SmackDown",
+              "tier": "Undercard",
+              "weeklyFantasyPts": 7
+            },
+            {
+              "id": "maxine",
+              "name": "Maxxine Dupri",
+              "brand": "Raw",
+              "tier": "Undercard",
+              "weeklyFantasyPts": 4
+            },
+            {
+              "id": "b_fab",
+              "name": "B-Fab",
+              "brand": "SmackDown",
+              "tier": "Undercard",
+              "weeklyFantasyPts": 2
+            }
+          ],
+          "bankerOffers": [
+            {
+              "id": "naomi",
+              "name": "Naomi",
+              "brand": "SmackDown",
+              "weeklyFantasyPts": 17
+            },
+            {
+              "id": "nia",
+              "name": "Nia Jax",
+              "brand": "SmackDown",
+              "weeklyFantasyPts": 15
+            },
+            {
+              "id": "raquel",
+              "name": "Raquel Rodriguez",
+              "brand": "Raw",
+              "weeklyFantasyPts": 12
+            }
+          ]
+        },
+        {
+          "stageId": "mens_tag",
+          "label": "Stage 3: Men's Tag Team (2 Picks, No Duplicates)",
+          "picksRequired": 2,
+          "excludePreviousStages": true,
+          "eliminationRounds": [
+            4,
+            4,
+            1
+          ],
+          "poolSourceStage": "mens_singles",
+          "bankerOffersSourceStage": "mens_singles"
+        },
+        {
+          "stageId": "mixed_tag",
+          "label": "Stage 4: Mixed Tag (1 Man + 1 Woman, No Duplicates)",
+          "picksRequired": 2,
+          "excludePreviousStages": true,
+          "eliminationRounds": [
+            4,
+            4,
+            1
+          ],
+          "mixedPool": true
+        }
+      ]
+    }
+  ],
+  "ring_golf": [
+    {
+      "id": "rg-9hole-001",
+      "date": "2026-12-06",
+      "title": "WWE Stats 9-Hole Championship Course",
+      "maxPenaltyPerHole": 10,
+      "holes": [
+        {
+          "hole": 1,
+          "prompt": "How many total WWE/World Championships has John Cena won?",
+          "type": "number",
+          "target": 17,
+          "unit": "titles"
+        },
+        {
+          "hole": 2,
+          "prompt": "How many consecutive WrestleMania wins did The Undertaker reach before his first loss?",
+          "type": "number",
+          "target": 21,
+          "unit": "wins"
+        },
+        {
+          "hole": 3,
+          "prompt": "How many days did Roman Reigns' 2020–2024 Universal Championship reign last?",
+          "type": "number",
+          "target": 1316,
+          "scaleDivisor": 50,
+          "unit": "days (1 stroke per 50 days off)"
+        },
+        {
+          "hole": 4,
+          "prompt": "How many Intercontinental Championship reigns did Chris Jericho win in WWE?",
+          "type": "number",
+          "target": 9,
+          "unit": "reigns"
+        },
+        {
+          "hole": 5,
+          "prompt": "How many Royal Rumble matches has Stone Cold Steve Austin won?",
+          "type": "number",
+          "target": 3,
+          "unit": "wins"
+        },
+        {
+          "hole": 6,
+          "prompt": "How many total eliminations did Brock Lesnar score in the 2020 Men's Royal Rumble?",
+          "type": "number",
+          "target": 13,
+          "unit": "eliminations"
+        },
+        {
+          "hole": 7,
+          "prompt": "How many WrestleMania main events has Triple H competed in?",
+          "type": "number",
+          "target": 7,
+          "unit": "main events"
+        },
+        {
+          "hole": 8,
+          "prompt": "How many Money in the Bank ladder matches has CM Punk won?",
+          "type": "number",
+          "target": 2,
+          "unit": "wins"
+        },
+        {
+          "hole": 9,
+          "prompt": "How many minutes did Rey Mysterio last in the 2006 Royal Rumble? (Guess in minutes)",
+          "type": "number",
+          "target": 62,
+          "unit": "minutes"
+        }
+      ]
+    }
+  ],
+  "name_that_theme": [
+    {
+      "id": "ntt-001",
+      "date": "2026-12-06",
+      "title": "Name That WWE Theme Song (10-Round Video & Web Edition)",
+      "countdownSeconds": 3,
+      "rounds": [
+        {
+          "slot": 1,
+          "tier": "Easy",
+          "answer": "Stone Cold Steve Austin",
+          "themeTitle": "I Won't Do What You Tell Me",
+          "lyricOrClue": "Starts with shattering glass",
+          "audioUrl": "",
+          "imageUrl": "",
+          "aliases": [
+            "Stone Cold",
+            "Austin",
+            "Steve Austin"
+          ]
+        },
+        {
+          "slot": 2,
+          "tier": "Easy",
+          "answer": "John Cena",
+          "themeTitle": "The Time Is Now",
+          "lyricOrClue": "Brass horn intro over a rap-rock beat",
+          "audioUrl": "",
+          "imageUrl": "",
+          "aliases": [
+            "Cena"
+          ]
+        },
+        {
+          "slot": 3,
+          "tier": "Easy",
+          "answer": "Edge",
+          "themeTitle": "Metalingus",
+          "lyricOrClue": "Heavy rock anthem for the Rated-R Superstar",
+          "audioUrl": "",
+          "imageUrl": ""
+        },
+        {
+          "slot": 4,
+          "tier": "Medium",
+          "answer": "CM Punk",
+          "themeTitle": "Cult of Personality",
+          "lyricOrClue": "Static crackle, then a funk-metal guitar riff",
+          "audioUrl": "",
+          "imageUrl": "",
+          "aliases": [
+            "Punk",
+            "Phil Brooks"
+          ]
+        },
+        {
+          "slot": 5,
+          "tier": "Medium",
+          "answer": "Batista",
+          "themeTitle": "I Walk Alone",
+          "lyricOrClue": "Hard-rock riff for The Animal",
+          "audioUrl": "",
+          "imageUrl": "",
+          "aliases": [
+            "Dave Batista",
+            "The Animal"
+          ]
+        },
+        {
+          "slot": 6,
+          "tier": "Medium",
+          "answer": "Jeff Hardy",
+          "themeTitle": "No More Words",
+          "lyricOrClue": "Rock track for the Charismatic Enigma",
+          "audioUrl": "",
+          "imageUrl": "",
+          "aliases": [
+            "Hardy",
+            "Charismatic Enigma"
+          ]
+        },
+        {
+          "slot": 7,
+          "tier": "Hard",
+          "answer": "Christian",
+          "themeTitle": "Just Close Your Eyes",
+          "lyricOrClue": "Mid-2000s rock-band theme for Captain Charisma",
+          "audioUrl": "",
+          "imageUrl": "",
+          "aliases": [
+            "Captain Charisma",
+            "Christian Cage"
+          ]
+        },
+        {
+          "slot": 8,
+          "tier": "Hard",
+          "answer": "Drew McIntyre",
+          "themeTitle": "Broken Dreams",
+          "lyricOrClue": "Hard-rock theme for the Scottish Warrior",
+          "audioUrl": "",
+          "imageUrl": "",
+          "aliases": [
+            "McIntyre",
+            "Drew"
+          ]
+        },
+        {
+          "slot": 9,
+          "tier": "Hard",
+          "answer": "Evolution",
+          "themeTitle": "Line in the Sand",
+          "lyricOrClue": "Heavy-metal theme for a four-man stable",
+          "audioUrl": "",
+          "imageUrl": ""
+        },
+        {
+          "slot": 10,
+          "tier": "Impossible",
+          "answer": "Billy Kidman",
+          "themeTitle": "You Can Run",
+          "lyricOrClue": "Early-2000s SmackDown hip-hop track",
+          "audioUrl": "",
+          "imageUrl": "",
+          "aliases": [
+            "Kidman"
+          ]
+        }
+      ],
+      "clipSeconds": 10
+    }
+  ]
+}

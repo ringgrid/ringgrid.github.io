@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RingGrid — Daily Wrestling Mini-Games</title>
+  <meta name="description" content="RingGrid: free daily wrestling mini-games. Keep / Cut, Auction / Build, Top 5 Countdown and more.">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A4%BC%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="top">
+    <a class="logo" href="#/" aria-label="RingGrid home">RING<span>GRID</span></a>
+    <div class="top-right">
+      <span id="streak-chip" class="chip" title="Consecutive days with a daily played">🔥 0</span>
+      <button id="btn-stats" class="btn ghost small" type="button">📊 Stats</button>
+    </div>
+  </header>
+  <main id="app" tabindex="-1"><p class="loading">Loading RingGrid…</p></main>
+  <footer class="foot">
+    <p>RingGrid is a free fan-made game. Sample puzzle data — not affiliated with any wrestling promotion.</p>
+  </footer>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="modal-head">
+      <h2 id="modal-title"></h2>
+      <form method="dialog"><button class="btn ghost small" aria-label="Close">✕</button></form>
+    </div>
+    <div id="modal-body"></div>
+  </dialog>
+  <noscript><p class="error">RingGrid needs JavaScript enabled.</p></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

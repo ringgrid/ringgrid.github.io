@@ -1,0 +1,175 @@
+{
+  "site": {
+    "name": "RingGrid",
+    "url": "https://ringgrid.github.io/",
+    "epoch": "2026-12-01"
+  },
+  "modes": [
+    {
+      "id": "keepcut",
+      "dataKey": "keep_cut",
+      "title": "Keep / Cut",
+      "icon": "✂️",
+      "status": "live",
+      "blurb": "Blind picks, one card at a time. Keep 3, cut 3 or 5.",
+      "rules": [
+        "Cards appear one at a time. You cannot see what is coming.",
+        "Each decision is final. Keep and cut slots are capped per puzzle.",
+        "When one side fills up, the rest go to the other side.",
+        "Score = matching the room (10 each) + a 💎 deep-cut bonus for rare keeps."
+      ]
+    },
+    {
+      "id": "auction",
+      "dataKey": "auction_build",
+      "title": "Blind Auction",
+      "icon": "💰",
+      "status": "live",
+      "blurb": "Head-to-head $20 bidding war for a 5-slot match card.",
+      "rules": [
+        "Both sides start with $20 and 5 card slots.",
+        "Matches appear one at a time. Both sides bid blind; higher bid wins and pays its own price.",
+        "Hit $0 or fill the card and you are locked out. The other side can claim leftovers for $1 or pass them to you.",
+        "Ideal slot = +10, one away = +5. Best card wins."
+      ]
+    },
+    {
+      "id": "top5",
+      "dataKey": "top5_countdown",
+      "title": "Top 5 Countdown",
+      "icon": "🔟",
+      "status": "live",
+      "blurb": "Name the list in a shuffled order. #1 always lands last.",
+      "rules": [
+        "Slots are revealed in a custom order, with #1 last.",
+        "You get 2 attempts per slot: 20 points first try, 10 second.",
+        "#1 is worth double.",
+        "Clips play on slots that have a video link."
+      ]
+    },
+    {
+      "id": "twocolumn",
+      "dataKey": "two_column_sort",
+      "title": "Guess the Category",
+      "icon": "🕵️",
+      "status": "live",
+      "blurb": "Guess Who for wrestling fans: crack their secret category first.",
+      "rules": [
+        "You and the rival each hold a secret category.",
+        "Take turns calling wrestlers. If one fits THEIR category, his card drops in their column.",
+        "After enough matches you unlock a guess. A wrong guess costs your next call.",
+        "First correct guess wins."
+      ]
+    },
+    {
+      "id": "draftgrid",
+      "dataKey": "draft_grid",
+      "title": "Draft Grid",
+      "icon": "🧩",
+      "status": "live",
+      "blurb": "3x3 intersections. Rarer picks score more.",
+      "rules": [
+        "Fill each cell with a wrestler who fits its row and column.",
+        "Each wrestler can only be used once, even wrong ones.",
+        "You have 9 guesses. Rarer picks earn more points."
+      ]
+    },
+    {
+      "id": "scoretarget",
+      "dataKey": "score_target",
+      "title": "Score / Target",
+      "icon": "🎯",
+      "status": "live",
+      "blurb": "Hit the target total without busting.",
+      "rules": [
+        "Each wrestler hides a stat until you pick him.",
+        "Draft up to the slot limit to reach the target.",
+        "Go over and you bust. Stand any time.",
+        "Within 3 of the target wins; exact is perfect."
+      ]
+    },
+    {
+      "id": "tieredquiz",
+      "dataKey": "tiered_quiz",
+      "title": "Tiered Quiz",
+      "icon": "🏅",
+      "status": "live",
+      "blurb": "Climb 10, 30, 60, 85, 100. Bank or risk it.",
+      "rules": [
+        "Five tiers: Jobber 10, Opener 30, Midcard 60, Main Event 85, Hall of Fame 100.",
+        "Before each question you can bank your pot and stop.",
+        "A wrong answer loses the pot."
+      ]
+    },
+    {
+      "id": "higherlower",
+      "dataKey": "higher_lower",
+      "title": "Higher or Lower",
+      "icon": "⚖️",
+      "status": "live",
+      "blurb": "One question, up to 20 matchups. See where your streak breaks.",
+      "rules": [
+        "One question for the whole run.",
+        "Pick which wrestler has more. The winner stays; a new challenger steps up.",
+        "Play all 20 matchups. Your first mistake marks where your streak broke."
+      ]
+    },
+    {
+      "id": "ladder",
+      "dataKey": "the_ladder",
+      "title": "The Ladder",
+      "icon": "🪜",
+      "status": "live",
+      "blurb": "Fill the Top 10 ladder one name at a time.",
+      "rules": [
+        "Type names to fill ranks #1 to #10. Correct answers light up green.",
+        "Aliases and small typos are accepted.",
+        "Five wrong guesses and the ladder locks."
+      ]
+    },
+    {
+      "id": "banker",
+      "dataKey": "bankers_board",
+      "title": "Banker's Board",
+      "icon": "🏦",
+      "status": "live",
+      "blurb": "Deal or No Deal for your weekly roster. Beat the banker, build 6 wrestlers.",
+      "rules": [
+        "Four stages: Men's Singles, Women's Singles, Men's Tag (2 picks), Mixed Tag (1 man + 1 woman).",
+        "Each board has 12 cards. Hold one, then eliminate cards in rounds (4, 4, 1, 1). Fantasy points show only when a card is eliminated.",
+        "After the first three rounds the Banker offers a wrestler. Deal ends the board. No Deal keeps going.",
+        "With 2 cards left, Keep yours or Swap.",
+        "No duplicates: anyone already on your roster is removed from later boards.",
+        "Your score is the total fantasy points of all 6 wrestlers."
+      ]
+    },
+    {
+      "id": "golf",
+      "dataKey": "ring_golf",
+      "title": "Ring Golf",
+      "icon": "⛳",
+      "status": "live",
+      "blurb": "3, 6 or 9 holes. Guess the number. Fewest strokes wins.",
+      "rules": [
+        "Pick a 3, 6 or 9 hole round.",
+        "Each hole asks for a number. Your strokes = how far off you are (big numbers use a scale, shown on the hole).",
+        "Exact guess = 0 (Even/Par). Each hole is capped at the max penalty shown.",
+        "Lowest total wins."
+      ]
+    },
+    {
+      "id": "theme",
+      "dataKey": "name_that_theme",
+      "title": "Name That Theme",
+      "icon": "🎵",
+      "status": "live",
+      "blurb": "Name the superstar from the theme. Easy to Impossible.",
+      "rules": [
+        "10 rounds: 3 Easy, 3 Medium, 3 Hard, 1 Impossible.",
+        "Each round starts with a 3-second countdown, then you get the clue (and the clip if you loaded one).",
+        "Harder rounds are worth more. One guess per round.",
+        "Host Mode runs the whole thing hands-free for recording videos."
+      ]
+    }
+  ]
+}
