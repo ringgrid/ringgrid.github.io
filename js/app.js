@@ -84,38 +84,59 @@ function showStats() {
     const s = store.getStreak(m.id, today);
     return h('tr', null, h('td', null, `${m.icon} ${m.title}`), h('td', null, String(s.current)), h('td', null, String(s.best)), h('td', null, `${s.wins}/${s.played}`));
   });
-  const hist = store.history(10).map((r) => h('li', null, `${r.mode} · ${r.summary} · ${r.tier} · ${r.points} pts ${r.win ? '🏆' : ''}`));
+  const hist = store.history(10).map((r) => h('li', null,
+    h('strong', null, (modeById(r.mode) || {}).title || r.mode), h('span', null, `${r.summary} · ${r.tier}`), h('span', { class: 'gold' }, `${r.points} RP${r.win ? ' 🏆' : ''}`)));
   openModal('📊 Your stats', h('div', null,
-    h('table', { class: 'table' }, h('thead', null, h('tr', null, ['Mode', 'Streak', 'Best', 'Wins/Played'].map((t) => h('th', null, t)))), h('tbody', null, rows)),
+    h('div', { class: 'stats-wrap' }, h('table', { class: 'table' }, h('thead', null, h('tr', null, ['Mode', 'Streak', 'Best', 'Wins/Played'].map((t) => h('th', null, t)))), h('tbody', null, rows))),
     h('h3', null, 'Recent boards'),
-    hist.length ? h('ul', { class: 'rules' }, hist) : h('p', { class: 'muted' }, 'Nothing played yet.')));
+    hist.length ? h('ul', { class: 'recent' }, hist) : h('p', { class: 'muted' }, 'Nothing played yet.')));
 }
 
 // ---------- home ----------
+const CATS = { draft: { label: 'Draft & Booking' }, trivia: { label: 'Trivia & Lists' }, stat: { label: 'Stat & Streak' } };
+let homeFilter = 'all';
+
 function renderHome() {
   const tp = store.todayPoints(today);
   const liveModes = manifest.modes.filter((m) => m.status === 'live');
   const o = overall(tp);
-  const cards = manifest.modes.map((m) => {
+  const streak = store.overallStreak(today);
+  const grid = h('section', { class: 'grid', 'aria-label': 'Game modes' });
+  const pills = h('div', { class: 'filters', role: 'group', 'aria-label': 'Filter by category' });
+
+  const card = (m) => {
     const live = m.status === 'live';
     const done = live && store.getResult(m.id, `d${today}`);
     const s = store.getStreak(m.id, today);
-    return h('article', { class: `mode-card${live ? '' : ' soon'}` },
-      h('div', { class: 'mode-icon', 'aria-hidden': 'true' }, m.icon),
+    const cat = CATS[m.category];
+    return h('article', { class: `mode-card${live ? '' : ' soon'}`, 'data-cat': m.category },
+      h('div', { class: 'mode-top' }, h('div', { class: 'mode-icon', 'aria-hidden': 'true' }, m.icon), cat ? h('span', { class: 'cat-badge' }, cat.label) : null),
       h('h3', null, m.title),
-      h('span', { class: `badge ${live ? 'live' : ''}` }, live ? (done ? `✅ ${done.points} pts · Top ${topPct(done.points)}% est.` : 'LIVE') : 'COMING SOON'),
+      h('span', { class: `status-badge${done ? ' played' : ''}` }, !live ? 'Coming soon' : done ? `Played · ${done.points} RP` : 'Play Daily'),
       h('p', null, m.blurb),
+      live && done ? h('p', { class: 'small muted' }, `Top ${topPct(done.points)}% (est.)`) : null,
       live && s.current ? h('p', { class: 'small gold' }, `🔥 ${s.current}-day streak`) : null,
       h('div', { class: 'card-actions' },
-        h('a', { class: `btn ${live ? 'primary' : 'ghost'}`, href: `#/play/${m.id}` }, live ? (done ? 'View result' : 'Play Daily') : 'Preview'),
+        h('a', { class: `btn ${live && !done ? 'primary' : 'ghost'}`, href: `#/play/${m.id}` }, live ? (done ? 'View result' : 'Play Daily') : 'Preview'),
         h('button', { class: 'btn ghost', type: 'button', onClick: () => showRules(m) }, 'Rules')));
-  });
+  };
+
+  const draw = () => {
+    grid.replaceChildren(...manifest.modes.filter((m) => homeFilter === 'all' || m.category === homeFilter).map(card));
+    const opts = [['all', 'All', manifest.modes.length], ...Object.entries(CATS).map(([k, v]) => [k, v.label, manifest.modes.filter((m) => m.category === k).length])];
+    pills.replaceChildren(...opts.map(([k, label, n]) => h('button', { type: 'button', class: `fpill${homeFilter === k ? ' on' : ''}`, 'data-cat': k === 'all' ? null : k, 'aria-pressed': String(homeFilter === k), onClick: () => { homeFilter = k; draw(); } }, `${label} (${n})`)));
+  };
+  draw();
+
   root.replaceChildren(
     h('section', { class: 'hero' },
-      h('h1', null, 'Daily wrestling brain-games'),
-      h('p', null, 'One fresh puzzle per mode each day. Share your grid, keep your streak.'),
-      h('p', { class: 'chip big' }, o ? `RingRating ${o.points} · Top ${o.top}% (est.) · ${tp.length}/${liveModes.length} dailies` : `Today: 0/${liveModes.length} dailies — play one to earn your RingRating`)),
-    h('section', { class: 'grid', 'aria-label': 'Game modes' }, cards));
+      h('h1', null, 'Daily wrestling ', h('em', null, 'brain-games')),
+      h('p', null, 'One fresh puzzle per mode each day. Share your grid, keep your streak.')),
+    h('section', { class: 'summary', 'aria-label': 'Today at a glance' },
+      h('div', { class: 'sum-item' }, h('span', null, "Today's Dailies"), h('strong', null, `${tp.length}/${liveModes.length}`), h('small', null, 'boards finished today')),
+      h('div', { class: 'sum-item hl' }, h('span', null, 'RingRating'), h('strong', null, o ? String(o.points) : '—'), h('small', null, o ? `Top ${o.top}% (est.)` : 'play a daily to earn it')),
+      h('div', { class: 'sum-item' }, h('span', null, 'Active Streak'), h('strong', null, `🔥 ${streak}`), h('small', null, `day${streak === 1 ? '' : 's'} in a row`))),
+    pills, grid);
 }
 
 // ---------- play ----------
