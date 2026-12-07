@@ -3,6 +3,7 @@
 import { h } from '../core/dom.js';
 import { findEntry } from '../core/match.js';
 import { clamp } from '../core/rating.js';
+import { portrait } from '../core/portrait.js';
 
 // ---------- pure logic (unit-tested) ----------
 export const cellCount = (p) => p.rows.length * p.cols.length;
@@ -14,9 +15,13 @@ export function fitsCell(p, entry, cell) {
 export const validNames = (p, cell) => p.pool.filter((e) => fitsCell(p, e, cell)).map((e) => e.name);
 export const rarityPts = (e) => Math.max(10, 100 - (e.pickPct ?? 50));
 
-export function createState(p) {
-  return { cells: Array(cellCount(p)).fill(null), used: [], guessesLeft: p.guesses || cellCount(p), over: false };
+export const EASY_FACTOR = 0.75; // Unlimited / Easy mode scores 75% of the Classic score
+export function createState(p, mode = 'classic') {
+  const unlimited = mode === 'easy';
+  return { cells: Array(cellCount(p)).fill(null), used: [], mode, guessesLeft: unlimited ? Infinity : (p.guesses || cellCount(p)), guessesUsed: 0, over: false, pending: null };
 }
+export const openFits = (p, st, e) => st.cells.map((_, i) => i).filter((i) => !st.cells[i] && fitsCell(p, e, i));
+const finishCheck = (p, st) => { if (st.cells.every(Boolean) || st.guessesLeft <= 0) st.over = true; };
 
 export function guess(p, st, cell, text) {
   if (st.over) return { type: 'over' };
@@ -24,24 +29,58 @@ export function guess(p, st, cell, text) {
   const i = findEntry(p.pool, text, (e) => [e.name, ...(e.aliases || [])]);
   if (i < 0) return { type: 'unknown' };
   if (st.used.includes(i)) return { type: 'dupe' };
-  st.guessesLeft--; st.used.push(i);
+  st.guessesLeft--; st.guessesUsed++; st.used.push(i);
   const e = p.pool[i];
   let ev;
-  if (fitsCell(p, e, cell)) { st.cells[cell] = { idx: i, pts: rarityPts(e) }; ev = { type: 'hit', name: e.name, pts: rarityPts(e) }; } else ev = { type: 'miss', name: e.name };
-  if (st.cells.every(Boolean) || st.guessesLeft <= 0) st.over = true;
+  if (fitsCell(p, e, cell)) { st.cells[cell] = { idx: i, pts: rarityPts(e) }; ev = { type: 'hit', name: e.name, pts: rarityPts(e), cells: [cell], pct: e.pickPct }; } else ev = { type: 'miss', name: e.name };
+  finishCheck(p, st);
   return ev;
 }
+
+// Type-first flow: a selected cell is used as-is; otherwise a name that fits exactly one open cell fills it,
+// and a name that fits several open cells asks the player which one(s) (st.pending).
+export function submit(p, st, text, cell = null) {
+  if (st.over) return { type: 'over' };
+  if (st.pending) return { type: 'choose', cells: st.pending.cells, name: p.pool[st.pending.idx].name };
+  if (cell != null) return guess(p, st, cell, text);
+  const i = findEntry(p.pool, text, (e) => [e.name, ...(e.aliases || [])]);
+  if (i < 0) return { type: 'unknown' };
+  if (st.used.includes(i)) return { type: 'dupe' };
+  const e = p.pool[i]; const fits = openFits(p, st, e);
+  if (fits.length === 1) return guess(p, st, fits[0], text);
+  if (fits.length === 0) { st.guessesLeft--; st.guessesUsed++; st.used.push(i); finishCheck(p, st); return { type: 'miss', name: e.name }; }
+  st.pending = { idx: i, cells: fits };
+  return { type: 'choose', cells: fits, name: e.name };
+}
+
+// Apply the pending wrestler to the chosen cell(s). Several cells at once only when the puzzle sets multiFill.
+export function placePending(p, st, cells) {
+  if (!st.pending) return { type: 'invalid' };
+  const { idx } = st.pending; const e = p.pool[idx];
+  const want = (cells || []).filter((c) => st.pending.cells.includes(c));
+  if (!want.length) return { type: 'invalid' };
+  const use = p.multiFill ? want : [want[0]];
+  use.forEach((c) => { st.cells[c] = { idx, pts: rarityPts(e) }; });
+  st.guessesLeft--; st.guessesUsed++; st.used.push(idx); st.pending = null;
+  finishCheck(p, st);
+  return { type: 'hit', name: e.name, pts: rarityPts(e), cells: use, pct: e.pickPct };
+}
+export const cancelPending = (st) => { st.pending = null; };
+export function giveUp(st) { st.over = true; st.pending = null; }
 
 export function buildOutcome(p, st) {
   const filled = st.cells.filter(Boolean).length;
   const total = st.cells.reduce((s, c) => s + (c ? c.pts : 0), 0);
   const n = cellCount(p);
-  const winAt = p.winAt ?? Math.ceil(n * 0.6);
+  const easy = st.mode === 'easy';
+  const winAt = easy ? n : (p.winAt ?? Math.ceil(n * 0.6));
   const sq = (c) => (!c ? '⬛' : c.pts >= 80 ? '🟪' : c.pts >= 60 ? '🟦' : '🟩');
   const rows = p.rows.map((_, r) => p.cols.map((__, c) => sq(st.cells[r * p.cols.length + c])).join(''));
-  return { win: filled >= winAt, points: clamp(Math.round(total / n), 0, 100), score: total, max: n * 100,
+  const base = total / n;
+  const limit = p.guesses || n;
+  return { win: filled >= winAt, points: clamp(Math.round(easy ? base * EASY_FACTOR : base), 0, 100), score: total, max: n * 100,
     tier: filled === n ? 'Immaculate' : filled >= winAt ? 'Main Event' : 'Jobber',
-    summary: `${filled}/${n} cells · ${(p.guesses || n) - st.guessesLeft}/${p.guesses || n} guesses`, grid: rows };
+    summary: `${filled}/${n} cells · ${easy ? `${st.guessesUsed} guesses (Easy)` : `${st.guessesUsed}/${limit} guesses`}`, grid: [`${easy ? '🟢 Easy' : '🔴 Classic'}`, ...rows] };
 }
 
 // ---------- UI ----------
@@ -49,44 +88,76 @@ export default {
   id: 'draftgrid',
   mount(el, ctx) {
     const p = ctx.puzzle;
-    const st = createState(p);
-    let sel = null; let reported = false;
+    let st = createState(p, 'classic');
+    let sel = null; let reported = false; let picked = new Set();
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
     const grid = h('div', { class: 'dg-grid', style: `--cols:${p.cols.length}` });
-    const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', list: `pool-${p.id}`, placeholder: 'Pick a cell, then type a wrestler', 'aria-label': 'Wrestler for the selected cell', disabled: true });
-    const form = h('form', { class: 'guess-form' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Draft'));
-    const dl = h('datalist', { id: `pool-${p.id}` }, p.pool.map((e) => e.name).sort().map((n) => h('option', { value: n })));
+    const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', placeholder: 'Type a wrestler (tap a cell first to aim)', 'aria-label': 'Wrestler name' });
+    const form = h('form', { class: 'guess-form' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Draft'),
+      h('button', { class: 'btn ghost', type: 'button', onClick: () => { sel = null; render(); } }, 'Clear cell'));
     const info = h('div', { class: 'scoreboard compact' });
+    const modeBar = h('div', { class: 'seg', role: 'group', 'aria-label': 'Guess limit' });
+    const choose = h('div', { class: 'dg-choose' });
+    const giveBtn = h('button', { class: 'btn ghost small', type: 'button' }, '🏳️ Finish now');
+
+    const setMode = (m) => { if (st.used.length || st.guessesUsed) return; st = createState(p, m); sel = null; render(); };
+    const rarityOf = (c) => `${p.pool[c.idx].pickPct ?? '?'}%`;
 
     function render() {
-      info.replaceChildren(h('div', { class: 'stat gold' }, h('span', null, 'GUESSES LEFT'), h('strong', null, String(st.guessesLeft))),
-        h('div', { class: 'stat' }, h('span', null, 'RARITY'), h('strong', null, String(st.cells.reduce((s, c) => s + (c ? c.pts : 0), 0)))));
+      const locked = st.used.length > 0;
+      modeBar.replaceChildren(
+        h('button', { type: 'button', class: `seg-btn${st.mode === 'classic' ? ' on' : ''}`, disabled: locked, onClick: () => setMode('classic') }, `${p.guesses || cellCount(p)} Guesses`),
+        h('button', { type: 'button', class: `seg-btn${st.mode === 'easy' ? ' on' : ''}`, disabled: locked, onClick: () => setMode('easy') }, 'Unlimited · Easy'));
+      info.replaceChildren(h('div', { class: 'stat gold' }, h('span', null, 'GUESSES LEFT'), h('strong', null, st.guessesLeft === Infinity ? '∞' : String(st.guessesLeft))),
+        h('div', { class: 'stat' }, h('span', null, 'RARITY PTS'), h('strong', null, String(st.cells.reduce((s, c) => s + (c ? c.pts : 0), 0)))));
       const cells = [h('div', { class: 'dg-corner' })];
       p.cols.forEach((c) => cells.push(h('div', { class: 'dg-head' }, c.label)));
+      const pend = st.pending ? new Set(st.pending.cells) : null;
       p.rows.forEach((r, ri) => {
         cells.push(h('div', { class: 'dg-head' }, r.label));
         p.cols.forEach((_, ci) => {
           const idx = ri * p.cols.length + ci; const c = st.cells[idx];
-          const b = h('button', { type: 'button', class: `dg-cell${c ? ' filled' : ''}${sel === idx ? ' sel' : ''}`, 'aria-label': `${r.label} and ${p.cols[ci].label}${c ? `: ${p.pool[c.idx].name}` : ''}`, disabled: !!c || st.over },
-            c ? [h('strong', null, p.pool[c.idx].name), h('span', null, `${c.pts} rarity`)] : '?');
-          b.addEventListener('click', () => { sel = idx; input.disabled = false; input.focus(); render(); });
+          const b = h('button', { type: 'button', class: `dg-cell${c ? ' filled' : ''}${sel === idx ? ' sel' : ''}${pend && pend.has(idx) ? ' cand' : ''}${picked.has(idx) ? ' chosen' : ''}`,
+            'aria-label': `${r.label} and ${p.cols[ci].label}${c ? `: ${p.pool[c.idx].name}` : ''}`, 'aria-pressed': String(sel === idx), disabled: st.over || !!c },
+            c ? [portrait(p.pool[c.idx], 'mini'), h('strong', null, p.pool[c.idx].name), h('span', { class: 'pct' }, `${rarityOf(c)} rarity`)] : (pend && pend.has(idx) ? 'Tap to place' : '?'));
+          b.addEventListener('click', () => {
+            if (pend) { if (p.multiFill) { picked.has(idx) ? picked.delete(idx) : picked.add(idx); render(); } else apply([idx]); return; }
+            sel = sel === idx ? null : idx; input.focus(); render();
+          });
           cells.push(b);
         });
       });
       grid.replaceChildren(...cells);
-      if (st.over) { form.hidden = true; finish(); }
+      choose.replaceChildren();
+      if (pend) {
+        choose.append(h('p', { class: 'prompt' }, `${p.pool[st.pending.idx].name} fits ${pend.size} open cells. ${p.multiFill ? 'Tap the cells to fill, then confirm.' : 'Tap the cell to use.'}`),
+          h('div', { class: 'actions' },
+            p.multiFill ? h('button', { class: 'btn primary', type: 'button', onClick: () => apply([...(picked.size ? picked : pend)]) }, picked.size ? `Fill ${picked.size} cell${picked.size > 1 ? 's' : ''}` : `Fill all ${pend.size}`) : null,
+            h('button', { class: 'btn ghost', type: 'button', onClick: () => { cancelPending(st); picked = new Set(); render(); } }, 'Cancel')));
+      }
+      form.hidden = st.over || !!pend;
+      giveBtn.hidden = st.over || st.mode !== 'easy';
+      if (st.over) finish();
+    }
+
+    function apply(cells) {
+      const r = placePending(p, st, cells); picked = new Set(); sel = null;
+      report(r); render();
+    }
+    function report(r) {
+      msg.textContent = { unknown: 'Name not recognised. Check the spelling.', dupe: 'Already used. Each wrestler counts once.', filled: 'That cell is filled.', over: '',
+        hit: `✅ ${r.name} fits! ~${r.pct ?? '?'}% rarity · +${r.pts}`, miss: `❌ ${r.name} doesn’t fit and is eliminated.`, choose: '', invalid: '' }[r.type] ?? '';
     }
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (sel == null) { msg.textContent = 'Tap a cell first.'; return; }
-      const r = guess(p, st, sel, input.value);
-      msg.textContent = { unknown: 'Pick a name from the suggestion list.', dupe: 'Already used — each wrestler counts once.', filled: 'That cell is filled.',
-        hit: `✅ ${r.name} fits! +${r.pts} rarity`, miss: `❌ ${r.name} doesn’t fit that cell and is eliminated.`, over: '' }[r.type];
-      if (r.type === 'hit') sel = null;
-      if (r.type === 'hit' || r.type === 'miss') input.value = '';
+      const r = submit(p, st, input.value, sel);
+      report(r);
+      if (r.type === 'hit' || r.type === 'miss') { input.value = ''; sel = null; }
+      if (r.type === 'choose') input.value = '';
       render();
     });
+    giveBtn.addEventListener('click', () => { giveUp(st); render(); });
 
     function finish() {
       if (reported) return; reported = true;
@@ -95,7 +166,8 @@ export default {
       ctx.complete(o);
     }
 
-    el.replaceChildren(h('p', { class: 'prompt' }, p.title), h('p', { class: 'muted small' }, 'Fill each intersection with a wrestler who fits both. Each name can be used once. Rarer picks score higher.'), info, grid, form, dl, msg);
+    el.replaceChildren(h('p', { class: 'prompt' }, p.title), h('p', { class: 'muted small' }, 'Tap a cell to aim, or just type: a name that fits one open cell drops in automatically. Lower % = rarer pick = more points. Choose your mode before the first guess.'),
+      modeBar, info, grid, choose, form, h('div', { class: 'actions' }, giveBtn), msg);
     render();
   },
 };

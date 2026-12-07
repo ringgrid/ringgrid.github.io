@@ -1,175 +1,274 @@
 {
-  "site": {
-    "name": "RingGrid",
-    "url": "https://ringgrid.github.io/",
-    "epoch": "2026-12-01"
+ "site": {
+  "name": "RingGrid",
+  "url": "https://ringgrid.github.io/",
+  "epoch": "2026-12-06"
+ },
+ "modes": [
+  {
+   "id": "keepcut",
+   "dataKey": "keep_cut",
+   "title": "Keep / Cut",
+   "icon": "✂️",
+   "status": "live",
+   "blurb": "Blind picks, one card at a time. Keep or cut.",
+   "rules": [
+    "Blind one-by-one picks. Tap Keep or Cut on every card until both capped sides are full.",
+    "Your score is based on matching how the room picked."
+   ],
+   "category": "draft"
   },
-  "modes": [
-    {
-      "id": "keepcut",
-      "dataKey": "keep_cut",
-      "title": "Keep / Cut",
-      "icon": "✂️",
-      "status": "live",
-      "blurb": "Blind picks, one card at a time. Keep 3, cut 3 or 5.",
-      "rules": [
-        "Cards appear one at a time. You cannot see what is coming.",
-        "Each decision is final. Keep and cut slots are capped per puzzle.",
-        "When one side fills up, the rest go to the other side.",
-        "Score = matching the room (10 each) + a 💎 deep-cut bonus for rare keeps."
-      ]
-    },
-    {
-      "id": "auction",
-      "dataKey": "auction_build",
-      "title": "Blind Auction",
-      "icon": "💰",
-      "status": "live",
-      "blurb": "Head-to-head $20 bidding war for a 5-slot match card.",
-      "rules": [
-        "Both sides start with $20 and 5 card slots.",
-        "Matches appear one at a time. Both sides bid blind; higher bid wins and pays its own price.",
-        "Hit $0 or fill the card and you are locked out. The other side can claim leftovers for $1 or pass them to you.",
-        "Ideal slot = +10, one away = +5. Best card wins."
-      ]
-    },
-    {
-      "id": "top5",
-      "dataKey": "top5_countdown",
-      "title": "Top 5 Countdown",
-      "icon": "🔟",
-      "status": "live",
-      "blurb": "Name the list in a shuffled order. #1 always lands last.",
-      "rules": [
-        "Slots are revealed in a custom order, with #1 last.",
-        "You get 2 attempts per slot: 20 points first try, 10 second.",
-        "#1 is worth double.",
-        "Clips play on slots that have a video link."
-      ]
-    },
-    {
-      "id": "twocolumn",
-      "dataKey": "two_column_sort",
-      "title": "Guess the Category",
-      "icon": "🕵️",
-      "status": "live",
-      "blurb": "Guess Who for wrestling fans: crack their secret category first.",
-      "rules": [
-        "You and the rival each hold a secret category.",
-        "Take turns calling wrestlers. If one fits THEIR category, his card drops in their column.",
-        "After enough matches you unlock a guess. A wrong guess costs your next call.",
-        "First correct guess wins."
-      ]
-    },
-    {
-      "id": "draftgrid",
-      "dataKey": "draft_grid",
-      "title": "Draft Grid",
-      "icon": "🧩",
-      "status": "live",
-      "blurb": "3x3 intersections. Rarer picks score more.",
-      "rules": [
-        "Fill each cell with a wrestler who fits its row and column.",
-        "Each wrestler can only be used once, even wrong ones.",
-        "You have 9 guesses. Rarer picks earn more points."
-      ]
-    },
-    {
-      "id": "scoretarget",
-      "dataKey": "score_target",
-      "title": "Score / Target",
-      "icon": "🎯",
-      "status": "live",
-      "blurb": "Hit the target total without busting.",
-      "rules": [
-        "Each wrestler hides a stat until you pick him.",
-        "Draft up to the slot limit to reach the target.",
-        "Go over and you bust. Stand any time.",
-        "Within 3 of the target wins; exact is perfect."
-      ]
-    },
-    {
-      "id": "tieredquiz",
-      "dataKey": "tiered_quiz",
-      "title": "Tiered Quiz",
-      "icon": "🏅",
-      "status": "live",
-      "blurb": "Climb 10, 30, 60, 85, 100. Bank or risk it.",
-      "rules": [
-        "Five tiers: Jobber 10, Opener 30, Midcard 60, Main Event 85, Hall of Fame 100.",
-        "Before each question you can bank your pot and stop.",
-        "A wrong answer loses the pot."
-      ]
-    },
-    {
-      "id": "higherlower",
-      "dataKey": "higher_lower",
-      "title": "Higher or Lower",
-      "icon": "⚖️",
-      "status": "live",
-      "blurb": "One question, up to 20 matchups. See where your streak breaks.",
-      "rules": [
-        "One question for the whole run.",
-        "Pick which wrestler has more. The winner stays; a new challenger steps up.",
-        "Play all 20 matchups. Your first mistake marks where your streak broke."
-      ]
-    },
-    {
-      "id": "ladder",
-      "dataKey": "the_ladder",
-      "title": "The Ladder",
-      "icon": "🪜",
-      "status": "live",
-      "blurb": "Fill the Top 10 ladder one name at a time.",
-      "rules": [
-        "Type names to fill ranks #1 to #10. Correct answers light up green.",
-        "Aliases and small typos are accepted.",
-        "Five wrong guesses and the ladder locks."
-      ]
-    },
-    {
-      "id": "banker",
-      "dataKey": "bankers_board",
-      "title": "Banker's Board",
-      "icon": "🏦",
-      "status": "live",
-      "blurb": "Deal or No Deal for your weekly roster. Beat the banker, build 6 wrestlers.",
-      "rules": [
-        "Four stages: Men's Singles, Women's Singles, Men's Tag (2 picks), Mixed Tag (1 man + 1 woman).",
-        "Each board has 12 cards. Hold one, then eliminate cards in rounds (4, 4, 1, 1). Fantasy points show only when a card is eliminated.",
-        "After the first three rounds the Banker offers a wrestler. Deal ends the board. No Deal keeps going.",
-        "With 2 cards left, Keep yours or Swap.",
-        "No duplicates: anyone already on your roster is removed from later boards.",
-        "Your score is the total fantasy points of all 6 wrestlers."
-      ]
-    },
-    {
-      "id": "golf",
-      "dataKey": "ring_golf",
-      "title": "Ring Golf",
-      "icon": "⛳",
-      "status": "live",
-      "blurb": "3, 6 or 9 holes. Guess the number. Fewest strokes wins.",
-      "rules": [
-        "Pick a 3, 6 or 9 hole round.",
-        "Each hole asks for a number. Your strokes = how far off you are (big numbers use a scale, shown on the hole).",
-        "Exact guess = 0 (Even/Par). Each hole is capped at the max penalty shown.",
-        "Lowest total wins."
-      ]
-    },
-    {
-      "id": "theme",
-      "dataKey": "name_that_theme",
-      "title": "Name That Theme",
-      "icon": "🎵",
-      "status": "live",
-      "blurb": "Name the superstar from the theme. Easy to Impossible.",
-      "rules": [
-        "10 rounds: 3 Easy, 3 Medium, 3 Hard, 1 Impossible.",
-        "Each round starts with a 3-second countdown, then you get the clue (and the clip if you loaded one).",
-        "Harder rounds are worth more. One guess per round.",
-        "Host Mode runs the whole thing hands-free for recording videos."
-      ]
-    }
-  ]
+  {
+   "id": "auction",
+   "dataKey": "auction_build",
+   "title": "Blind Auction",
+   "icon": "💰",
+   "status": "live",
+   "blurb": "Head-to-head $20 bidding war.",
+   "rules": [
+    "Both sides start with $20 and fill the same rows (Build a Show, Faction or Wrestler).",
+    "Wrestlers appear one at a time with ratings hidden. Both sides bid blind; the higher bid wins and pays its own price.",
+    "Hit $0 or fill your rows and you are locked out. The other side can claim leftovers for $1 or pass them to you.",
+    "At the end the hidden ratings are revealed. Best row fit earns +10 (one away +5). Highest total wins."
+   ],
+   "category": "draft"
+  },
+  {
+   "id": "top5",
+   "dataKey": "top5_countdown",
+   "title": "Top 5 Countdown",
+   "icon": "🔟",
+   "status": "live",
+   "blurb": "Shuffle #5–#1 reveals with #1 last and drop in clips.",
+   "rules": [
+    "Slots are revealed in a custom order, with #1 last.",
+    "You get 2 attempts per slot: 20 points first try, 10 second.",
+    "#1 is worth double.",
+    "Clips play on slots that have a video link.",
+    "Built for creators: add a clip URL (YouTube or mp4) to any reveal, then record it in Clip Colony."
+   ],
+   "category": "trivia"
+  },
+  {
+   "id": "twocolumn",
+   "dataKey": "two_column_sort",
+   "title": "Guess the Wrestler",
+   "icon": "🕵️",
+   "status": "live",
+   "blurb": "Guess the wrestler in as few hints as possible. You vs. AI.",
+   "rules": [
+    "Clues are stacked, broadest first. Each round adds a sharper one.",
+    "Guess or take the next hint. Wrong guesses cost a round.",
+    "The AI guesses too: wild early, sharper by hint 4 or 5. You go first each round.",
+    "Fewer hints = more points (100 down to 10)."
+   ],
+   "category": "draft"
+  },
+  {
+   "id": "draftgrid",
+   "dataKey": "draft_grid",
+   "title": "Grid",
+   "icon": "🧩",
+   "status": "live",
+   "blurb": "Can you complete the 3x3 grid? Rarer picks score more.",
+   "rules": [
+    "Tap a cell, then type a wrestler. Or just type: a name that fits one open cell drops in on its own.",
+    "If he fits several cells, you choose where he goes.",
+    "Pick 9 Guesses (classic) or Unlimited · Easy before your first guess. Easy scores 75%.",
+    "Each wrestler can be used once, even wrong ones. Lower rarity % means a rarer pick and more points."
+   ],
+   "category": "stat"
+  },
+  {
+   "id": "scoretarget",
+   "dataKey": "score_target",
+   "title": "Score / Target",
+   "icon": "🎯",
+   "status": "live",
+   "blurb": "Don't go over, or you lose.",
+   "rules": [
+    "Each wrestler hides a stat until you pick him.",
+    "Draft up to the slot limit to reach the target.",
+    "Go over and you bust. Stand any time.",
+    "Within 3 of the target wins; exact is perfect."
+   ],
+   "category": "stat"
+  },
+  {
+   "id": "tieredquiz",
+   "dataKey": "tiered_quiz",
+   "title": "Deep Cuts",
+   "icon": "🏅",
+   "status": "live",
+   "blurb": "Name the rarest answer in 25s. Deeper pulls score up to 100.",
+   "rules": [
+    "7 questions, 25 seconds each. Type any answer.",
+    "Missed 0 · Jobber 10 · Opener 30 · Midcard 60 · Main Event 85 · Hall of Fame 100.",
+    "The rarer the wrestler you name, the harder the move hits the mat.",
+    "Up to 700 points. Win at 45% or better."
+   ],
+   "category": "trivia"
+  },
+  {
+   "id": "higherlower",
+   "dataKey": "higher_lower",
+   "title": "Higher or Lower",
+   "icon": "⚖️",
+   "status": "live",
+   "blurb": "How many can you guess correctly?",
+   "rules": [
+    "Pick which wrestler has the higher number.",
+    "The winner stays on its side; only the other side brings a new challenger.",
+    "Green = right, red = wrong. Streaks of 5, 10, 15 and 20 set off the pyro."
+   ],
+   "category": "stat"
+  },
+  {
+   "id": "ladder",
+   "dataKey": "the_ladder",
+   "title": "Ladder Challenge",
+   "icon": "🪜",
+   "status": "live",
+   "blurb": "Name the Top 10. Keep guessing until you finish or give up.",
+   "rules": [
+    "Name the Top 10. Each correct answer lights its exact rank slot.",
+    "Pick Normal · Easy (unlimited guesses, Give up reveals the rest) or Hard · Extreme (5 wrong ends it).",
+    "1 point per correct slot, +5 bonus for a full ladder."
+   ],
+   "category": "trivia"
+  },
+  {
+   "id": "banker",
+   "dataKey": "bankers_board",
+   "title": "Banker's Board",
+   "icon": "🏦",
+   "status": "live",
+   "blurb": "Deal or No Deal. Beat the banker, build a roster.",
+   "rules": [
+    "Four weekly stages: Men's Singles, Women's Singles, Men's Tag / Duo, Mixed Tag / Duo. Each is a 12-card board.",
+    "Pick a card to hold, then flip 4, 3, 2 and 1 more. The Banker calls after each round with an offer near the average of what's left.",
+    "Accept Offer to lock it in, or Decline Offer and keep flipping. Two cards left? Keep or Swap.",
+    "Remaining Options shows every projected score still in play. Nobody repeats across stages."
+   ],
+   "category": "draft"
+  },
+  {
+   "id": "golf",
+   "dataKey": "ring_golf",
+   "title": "Ring Golf",
+   "icon": "⛳",
+   "status": "live",
+   "blurb": "Guess 5 numbers. Lowest total score wins.",
+   "rules": "Pick 5 holes (daily) or 9. Guess each number. Your score on a hole is how far off you are, with no cap. An exact guess is a hole-in-one and sets off the pyro. Lowest total beats the AI.",
+   "category": "stat"
+  },
+  {
+   "id": "theme",
+   "dataKey": "name_that_theme",
+   "title": "Name That Theme",
+   "icon": "🎵",
+   "status": "live",
+   "blurb": "4 themes, Easy to Extreme. Hear 4 seconds, name the star.",
+   "rules": "One song per tier: Easy, Medium, Hard, Extreme. Tap play, watch the 3-2-1 countdown, hear a short clip, then type the superstar. Harder tiers are worth more.",
+   "category": "trivia"
+  },
+  {
+   "id": "splitface",
+   "dataKey": "split_face",
+   "title": "Split-Face",
+   "icon": "🎭",
+   "status": "live",
+   "blurb": "3-layer superstar mashup. Name all three strips.",
+   "rules": [
+    "One face is cut into three strips: top (hair, mask top), middle (eyes, face paint), bottom (mouth, beard, jaw).",
+    "Each strip is a different superstar. Type a name for each strip.",
+    "1 point per right strip. All three right is a Clean Sweep: +2 bonus (5 max)."
+   ],
+   "category": "trivia"
+  },
+  {
+   "id": "pathbelt",
+   "dataKey": "path_to_belt",
+   "title": "Path to the Belt",
+   "icon": "🔗",
+   "status": "live",
+   "blurb": "Chain real wrestling links from Start to Target.",
+   "rules": [
+    "Type wrestlers one at a time to connect the Start superstar to the Target.",
+    "Each link must be a real connection: a match result, a stable or tag team, or a shared feud.",
+    "Every guess is a stroke. Finish at Par or better to win: Eagle, Birdie, Par, Bogey. 5 bad links ends the run."
+   ],
+   "category": "trivia"
+  },
+  {
+   "id": "rumblesweep",
+   "dataKey": "rumble_sweep",
+   "title": "Rumble Sweep",
+   "icon": "💣",
+   "status": "live",
+   "blurb": "Royal Rumble minesweeper. Dodge the Final Four.",
+   "rules": [
+    "30 pods, numbered by entry spot. Four hide the Final Four threats.",
+    "Open a pod to see the entrant and a radar number: how many threats touch it, sides and corners.",
+    "Right-click (or use Flag mode) to flag a threat. 3 false finishes ends your run. Clear all 26 safe pods to win."
+   ],
+   "category": "stat"
+  },
+  {
+   "id": "beatclock",
+   "dataKey": "beat_the_clock",
+   "title": "Beat the Clock",
+   "icon": "⏱️",
+   "status": "live",
+   "blurb": "5 prompts. 60 seconds. Wrong answers cost 5.",
+   "rules": [
+    "The clock starts when you tap Start and never stops.",
+    "Answer 5 roster prompts in a row. Any valid answer counts.",
+    "Each wrong guess costs 5.0 seconds. Win with time left; more seconds means a higher score."
+   ],
+   "category": "trivia"
+  },
+  {
+   "id": "heatmeter",
+   "dataKey": "heat_meter",
+   "title": "Heat Meter",
+   "icon": "🔥",
+   "status": "live",
+   "blurb": "Work the crowd. Land in the gold zone.",
+   "rules": [
+    "You are a featured superstar. Over 4 turns, pick 1 of 3 moves to push the crowd heat from Dead Silence (-100) toward Nuclear Heat (+100).",
+    "Each move lands differently for a heel or a face, and by era.",
+    "Finish Turn 4 inside the gold This Is Awesome zone. Touch +100 and you are disqualified."
+   ],
+   "category": "stat"
+  },
+  {
+   "id": "contract",
+   "dataKey": "contract_negotiations",
+   "title": "Contract Negotiations",
+   "icon": "💼",
+   "status": "live",
+   "blurb": "$15M cap. 20 minutes. Book a 4-match card.",
+   "rules": [
+    "Pick 4 wrestlers, one per match, from the draft pool. Each has a cost, match minutes and a star rating.",
+    "Stay at or under the $15M payroll cap, fill exactly 20 minutes, and reach the target combined star rating.",
+    "Each rejected booking costs 10 points (down to a floor of 60). Give up to see one valid card."
+   ],
+   "category": "stat"
+  },
+  {
+   "id": "tagrope",
+   "dataKey": "tag_rope",
+   "title": "Tag Rope",
+   "icon": "🪢",
+   "status": "live",
+   "blurb": "Hot Tag Relay: crawl to the corner before your stamina runs out.",
+   "rules": [
+    "Type a real tag-team partner of the current wrestler to crawl one link toward the corner.",
+    "No repeats. Reach the link goal before Stamina hits 0%.",
+    "Stamina drains slowly and drops 15% on a wrong guess. Turn hints off for Hard Mode bonus points. Rarer partners score more."
+   ],
+   "category": "trivia"
+  }
+ ]
 }

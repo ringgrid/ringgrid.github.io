@@ -2,6 +2,7 @@
 import { h } from '../core/dom.js';
 import { seededShuffle } from '../core/daily.js';
 import { clamp } from '../core/rating.js';
+import { portrait } from '../core/portrait.js';
 
 // ---------- pure logic (unit-tested) ----------
 export const createState = () => ({ picks: [], total: 0, bust: false, over: false });
@@ -43,23 +44,30 @@ export default {
   mount(el, ctx) {
     const p = ctx.puzzle;
     const st = createState();
-    let reported = false;
+    let reported = false; let lastBust = false;
     const order = seededShuffle(p.pool.map((_, i) => i), p.id);
+    const stat = (p.statLabel || 'points');
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
-    const score = h('div', { class: 'scoreboard compact' });
-    const cards = h('div', { class: 'sc-pool' });
+    const hero = h('div', { class: 'st-hero' });
+    const cards = h('div', { class: 'st-pool' });
     const standBtn = h('button', { class: 'btn primary big', type: 'button' }, '🛑 Stand');
 
     function render() {
-      score.replaceChildren(
-        h('div', { class: 'stat gold' }, h('span', null, 'TOTAL'), h('strong', null, String(st.total))),
-        h('div', { class: 'stat' }, h('span', null, 'TARGET'), h('strong', null, String(p.target))),
-        h('div', { class: 'stat' }, h('span', null, 'PICKS'), h('strong', null, `${st.picks.length}/${p.slots}`)));
+      const left = p.target - st.total;
+      hero.className = `st-hero${st.bust ? ' bust' : ''}`;
+      hero.replaceChildren(
+        h('div', { class: 'st-stat' }, h('small', null, 'TARGET STAT'), h('strong', null, stat.toUpperCase())),
+        h('div', { class: 'st-nums' },
+          h('div', null, h('small', null, 'TOTAL'), h('b', { class: st.picks.length ? 'tick' : '' }, String(st.total))),
+          h('div', null, h('small', null, 'TARGET'), h('b', null, String(p.target))),
+          h('div', null, h('small', null, 'PICKS'), h('b', null, `${st.picks.length}/${p.slots}`))),
+        h('div', { class: 'st-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, (st.total / p.target) * 100)}%` })),
+        h('p', { class: 'st-rule' }, st.bust ? '💥 Busted!' : `Don't go over, or you lose. ${left} to go.`));
       cards.replaceChildren(...order.map((i) => {
-        const picked = st.picks.includes(i);
-        const b = h('button', { type: 'button', class: `aur-card${picked ? ' picked' : ''}`, 'aria-pressed': String(picked), disabled: st.over || picked },
-          h('strong', null, p.pool[i].name), h('span', { class: 'rating' }, picked || st.over ? String(p.pool[i].value) : '?'));
-        b.addEventListener('click', () => { const r = pick(p, st, i); msg.textContent = r.type === 'bust' ? `💥 +${r.value} — over the target!` : `+${r.value} ${p.statLabel || ''}`; render(); });
+        const picked = st.picks.includes(i); const e = p.pool[i];
+        const b = h('button', { type: 'button', class: `st-card${picked ? ' picked' : ''}${picked && st.bust && st.picks[st.picks.length - 1] === i ? ' boom' : ''}`, 'aria-pressed': String(picked), disabled: st.over || picked, 'aria-label': e.name },
+          portrait(e, 'big'), h('strong', null, e.name), h('span', { class: 'st-val' }, picked || st.over ? String(e.value) : '?'));
+        b.addEventListener('click', () => { const r = pick(p, st, i); msg.textContent = r.type === 'bust' ? `💥 +${r.value} — over the target!` : `+${r.value} ${stat}`; render(); });
         return b;
       }));
       standBtn.disabled = st.over || !st.picks.length;
@@ -75,8 +83,8 @@ export default {
     }
 
     el.replaceChildren(h('p', { class: 'prompt' }, p.title),
-      h('p', { class: 'muted small' }, `Values are hidden until you pick. Reach ${p.target} ${p.statLabel || ''} using up to ${p.slots} wrestlers. Go over and you bust. Within ${p.tolerance ?? 3} wins.`),
-      score, cards, h('div', { class: 'actions' }, standBtn), msg);
+      h('p', { class: 'muted small' }, `Values stay hidden until you pick. Reach ${p.target} ${stat} using up to ${p.slots} wrestlers. Within ${p.tolerance ?? 3} wins; exact is perfect.`),
+      hero, cards, h('div', { class: 'actions' }, standBtn), msg);
     render();
   },
 };

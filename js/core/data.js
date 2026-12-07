@@ -12,11 +12,13 @@ export function getJSON(path) {
   return cache[path];
 }
 export const loadManifest = () => getJSON('data/manifest.json');
+// Wrestler portraits (optional file, built by scripts/populate_data.mjs). Missing or broken file = monograms.
+export async function loadPortraits() { try { const d = await getJSON('data/portraits.json'); return d.map || {}; } catch { return {}; } }
 
 // All puzzles live in data/puzzles.json, keyed by each mode's `dataKey`.
 export async function loadPuzzles(mode) {
   const d = await getJSON('data/puzzles.json');
-  return { puzzles: d[mode.dataKey] || [], meta: d.meta, schemaPreview: (d._preview || {})[mode.dataKey] };
+  return { puzzles: d[mode.dataKey] || [], meta: d.meta, shared: d._shared || {}, schemaPreview: (d._preview || {})[mode.dataKey] };
 }
 
 export function parseSel(s) {

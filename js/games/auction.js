@@ -1,14 +1,16 @@
-// Blind $20 Head-to-Head Match Card Auction.
-// Matches are revealed one at a time. Both sides bid blind (sealed); the higher bid wins and pays its own bid.
+// Blind $20 Head-to-Head Draft Auction (Build a Show / Faction / Wrestler).
+// Wrestlers are revealed one at a time with their ratings hidden until the final reveal. Both sides bid blind (sealed); the higher bid wins and pays its own bid.
 // When one side hits $0 or fills every slot, the other side may claim each remaining match for $1 or pass it
 // (a pass hands it to the locked-out side if they still have an open slot).
 import { h } from '../core/dom.js';
 import { seededShuffle, mulberry32, hashString } from '../core/daily.js';
 import { clamp } from '../core/rating.js';
+import { portrait } from '../core/portrait.js';
 
-export const DARK = { id: 'dark', name: 'Dark Match', rating: 55, idealSlot: -9, aiMaxBid: 0, dark: true };
+export const DARK = { id: 'vacant', name: 'Vacant', rating: 55, idealSlot: -9, aiMaxBid: 0, dark: true };
 const R = (p, k) => mulberry32(hashString(`${p.id}:${k}`))();
-export const slotCount = (p) => p.slotsPerPlayer || 5;
+export const roleList = (p) => (p.roles && p.roles.length ? p.roles : Array.from({ length: p.slotsPerPlayer || 5 }, (_, i) => ({ name: `Slot ${i + 1}` })));
+export const slotCount = (p) => roleList(p).length;
 
 // ---------- pure logic (unit-tested) ----------
 export function createState(p) {
@@ -155,47 +157,66 @@ export default {
   mount(el, ctx) {
     const p = ctx.puzzle;
     const st = createState(p);
-    const n = slotCount(p);
-    let reported = false;
+    const roles = roleList(p);
+    const n = roles.length;
+    const rivalName = p.opponentName || 'Rival Booker';
+    const header = p.header || 'BUILD A SHOW';
+    let reported = false; let seen = new Set(); let lastMoney = { you: p.budget, rival: p.budget };
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
-    const board = h('div', { class: 'au-board' });
+    const board = h('div', { class: 'ab-grid' });
     const action = h('div', { class: 'au-action' });
-    const score = h('div', { class: 'scoreboard compact' });
 
-    const slotBtn = (side, s) => {
+    const cell = (side, s, reveal) => {
       const c = st.cards[side][s];
       const canPlace = side === 'you' && st.phase === 'place' && !c;
-      const b = h('button', { type: 'button', class: `slot${c ? ' filled' : ''}${canPlace ? ' pick-me' : ''}`, disabled: !canPlace,
-        'aria-label': `${side === 'you' ? 'Your' : 'Rival'} slot ${s + 1}${c ? `: ${c.name}` : ''}` },
-        h('em', null, `#${s + 1}${s === n - 1 ? ' main event' : s === 0 ? ' opener' : ''}`), c ? h('strong', null, c.name) : h('span', null, canPlace ? 'Place here' : '—'));
+      const key = `${side}:${s}`;
+      const fresh = c && !seen.has(key);
+      const cls = `ab-cell ${side}${c ? ' filled' : ''}${canPlace ? ' pick-me' : ''}${fresh ? ' just' : ''}${c && c.dark ? ' vacant' : ''}`;
+      const kids = [];
+      if (c) {
+        kids.push(c.dark ? h('div', { class: 'portrait mini', 'aria-hidden': 'true' }, h('span', { class: 'mono' }, '–')) : portrait(c, 'mini'), h('strong', null, c.name));
+        if (reveal) {
+          const d = Math.abs(s - c.idealSlot); const bonus = c.dark ? 0 : d === 0 ? 10 : d === 1 ? 5 : 0;
+          kids.push(h('span', { class: `ab-rate${bonus ? ' fit' : ''}` }, `${c.rating}${bonus ? ` +${bonus}` : ''}`));
+        }
+      } else kids.push(h('span', { class: 'ab-empty' }, canPlace ? 'Place here' : '—'));
+      const b = h('button', { type: 'button', class: cls, disabled: !canPlace, 'aria-label': `${side === 'you' ? 'Your' : rivalName} ${roles[s].name}${c ? `: ${c.name}` : ''}` }, ...kids);
       if (canPlace) b.addEventListener('click', () => { place(p, st, s); render(); });
+      seen.add(key);
       return b;
     };
 
     function render() {
-      score.replaceChildren(
-        h('div', { class: 'stat gold' }, h('span', null, 'YOU'), h('strong', null, `$${st.money.you}`)),
-        h('div', { class: 'stat' }, h('span', null, st.phase === 'done' ? 'FINAL' : `MATCH ${Math.min(st.i + 1, st.order.length)}/${st.order.length}`)),
-        h('div', { class: 'stat' }, h('span', null, (p.opponentName || 'RIVAL').toUpperCase()), h('strong', null, `$${st.money.rival}`)));
-      board.replaceChildren(
-        h('div', { class: 'au-col' }, h('h4', null, 'YOUR CARD'), ...Array.from({ length: n }, (_, s) => slotBtn('you', s))),
-        h('div', { class: 'au-col' }, h('h4', null, 'RIVAL CARD'), ...Array.from({ length: n }, (_, s) => slotBtn('rival', s))));
+      const reveal = st.phase === 'done';
+      const pop = (side) => (st.money[side] !== lastMoney[side] ? ' pop' : '');
+      const rows = [
+        h('div', { class: 'ab-head type' }, h('span', null, header), h('small', null, reveal ? 'FINAL' : `WRESTLER ${Math.min(st.i + 1, st.order.length)}/${st.order.length}`)),
+        h('div', { class: `ab-head you${pop('you')}` }, h('span', null, 'YOU'), h('strong', null, `$${st.money.you}`)),
+        h('div', { class: `ab-head rival${pop('rival')}` }, h('span', null, rivalName.toUpperCase()), h('strong', null, `$${st.money.rival}`)),
+      ];
+      lastMoney = { you: st.money.you, rival: st.money.rival };
+      roles.forEach((r, s) => rows.push(h('div', { class: 'ab-role' }, h('span', null, r.name)), cell('you', s, reveal), cell('rival', s, reveal)));
+      if (reveal) {
+        const a = cardScore(st.cards.you).total; const b = cardScore(st.cards.rival).total;
+        rows.push(h('div', { class: 'ab-role total' }, h('span', null, 'TOTAL')), h('div', { class: `ab-total${a >= b ? ' lead' : ''}` }, a), h('div', { class: `ab-total${b > a ? ' lead' : ''}` }, b));
+      }
+      board.replaceChildren(...rows);
       action.replaceChildren();
       if (st.phase === 'done') return finish();
       if (st.phase === 'place') {
-        action.append(h('p', { class: 'prompt' }, `Place “${st.pending.name}” in an open slot on your card.`));
+        action.append(h('div', { class: 'ab-stage' }, portrait(st.pending, 'big'), h('div', null, h('strong', null, st.pending.name), h('span', { class: 'sub' }, 'Won. Tap an open row on your side.'))));
         return;
       }
       const item = currentItem(p, st);
-      const card = h('div', { class: 'kc-card' }, h('strong', null, item.name), h('span', { class: 'sub' }, `Rating ${item.rating} · upcoming matches stay hidden`));
+      const stage = h('div', { class: 'ab-stage' }, portrait(item, 'big'), h('div', null, h('strong', null, item.name), h('span', { class: 'sub' }, 'Rating hidden until the final reveal')));
       if (st.phase === 'bid') {
         const input = h('input', { class: 'input', type: 'number', min: '0', max: String(st.money.you), value: '1', inputmode: 'numeric', 'aria-label': 'Your bid in dollars' });
         const form = h('form', { class: 'guess-form' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Bid'),
           h('button', { class: 'btn ghost', type: 'button', onClick: () => bid(0) }, 'Pass'));
         form.addEventListener('submit', (e) => { e.preventDefault(); bid(input.value); });
-        action.append(card, h('p', { class: 'muted small' }, 'Sealed bids. The higher bid wins and pays its own price. Bid $0 to pass.'), form);
+        action.append(stage, h('p', { class: 'muted small' }, 'Blind bids. The higher bid wins and pays its own price. Bid $0 to pass.'), form);
       } else {
-        action.append(card, h('p', { class: 'muted small' }, `${p.opponentName || 'Rival'} is locked out. Claim for $1 or pass it to them.`),
+        action.append(stage, h('p', { class: 'muted small' }, `${rivalName} is locked out. Claim for $1 or pass them the pick.`),
           h('div', { class: 'actions two' },
             h('button', { class: 'btn primary', type: 'button', disabled: st.money.you < 1, onClick: () => { say(claim(p, st, true)); render(); } }, 'Claim for $1'),
             h('button', { class: 'btn ghost', type: 'button', onClick: () => { say(claim(p, st, false)); render(); } }, 'Pass')));
@@ -206,14 +227,14 @@ export default {
 
     function finish() {
       const r = result(p, st);
-      action.append(h('p', { class: 'prompt' }, `${r.win ? '🏆' : '💥'} Your card ${r.you} vs ${p.opponentName || 'Rival'} ${r.rival}${r.you === r.rival ? ' (tie broken by cash)' : ''}`));
+      action.append(h('p', { class: 'prompt' }, `${r.win ? '🏆' : '💥'} Your roster ${r.you} vs ${rivalName} ${r.rival}${r.you === r.rival ? ' (tie broken by cash)' : ''}. Hidden ratings are now revealed.`));
       if (!reported) { reported = true; ctx.complete(buildOutcome(p, st)); }
     }
 
     el.replaceChildren(
       h('p', { class: 'prompt' }, p.title),
-      h('p', { class: 'muted small' }, `Each side has $${p.budget} and ${n} slots. Slot bonus: +10 if a match lands in its ideal slot, +5 one away. Empty slots become Dark Matches (55).`),
-      score, board, action, msg);
+      h('p', { class: 'muted small' }, `Each side has $${p.budget} and ${n} rows. A wrestler in his best row earns +10 (one row away +5). Empty rows score as Vacant (55).`),
+      board, action, msg);
     render();
   },
 };

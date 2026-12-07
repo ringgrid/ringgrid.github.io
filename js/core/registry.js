@@ -13,6 +13,13 @@ export const GAME_MODULES = {
   banker: () => import('../games/banker.js'),
   golf: () => import('../games/golf.js'),
   theme: () => import('../games/theme.js'),
+  splitface: () => import('../games/splitface.js'),
+  pathbelt: () => import('../games/pathbelt.js'),
+  tagrope: () => import('../games/tagrope.js'),
+  rumblesweep: () => import('../games/rumblesweep.js'),
+  beatclock: () => import('../games/beatclock.js'),
+  heatmeter: () => import('../games/heatmeter.js'),
+  contract: () => import('../games/contract.js'),
 };
 
 export async function loadGame(id) {

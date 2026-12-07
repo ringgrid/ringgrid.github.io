@@ -1,50 +1,53 @@
-// Banker's Board — Deal or No Deal for a weekly roster. Hold a card, eliminate in rounds, take or refuse the Banker's offers.
-// Four stages fill 6 roster spots. Anyone already on the roster is removed from later boards (zero duplicates).
+// Banker's Board — Deal or No Deal for a weekly roster. Four stages (Men's Singles, Women's Singles, Men's Tag / Duo, Mixed Tag / Duo),
+// each a 12-card board. Hold one card, flip 4, 3, 2, then 1 more, taking or refusing the Banker's call after each round.
+// If every call is refused you are left with two cards and a final Keep or Swap. Nobody already on the roster appears on a later board.
 import { h } from '../core/dom.js';
 import { seededShuffle } from '../core/daily.js';
 import { clamp } from '../core/rating.js';
+import { norm } from '../core/match.js';
+import { portrait } from '../core/portrait.js';
+import { pyro } from '../core/fx.js';
 
-const BOARD_SIZE = 12;
-const genderOf = (stage) => (/^women/.test(stage.stageId) ? 'w' : 'm');
+export const BOARD_SIZE = 12;
+export const ROUNDS = [4, 3, 2, 1]; // cards flipped before each Banker call
 
 // ---------- pure logic (unit-tested) ----------
-// One slot = one 12-card board = one roster spot.
+export const membersOf = (w) => (w.members && w.members.length ? w.members : [w.name]);
+
 export function buildSlots(p) {
-  const byId = Object.fromEntries(p.stages.map((s) => [s.stageId, s]));
-  const src = {};
-  for (const s of p.stages) if (s.pool && !src[genderOf(s)]) src[genderOf(s)] = s;
-  const slots = [];
-  const add = (stage, g, source) => slots.push({ stage: stage.stageId, label: stage.label, gender: g, pool: source.pool, offers: source.bankerOffers || [], rounds: stage.eliminationRounds });
-  for (const s of p.stages) {
-    if (s.pool) for (let i = 0; i < s.picksRequired; i++) add(s, genderOf(s), s);
-    else if (s.poolSourceStage) for (let i = 0; i < s.picksRequired; i++) add(s, genderOf(byId[s.poolSourceStage]), byId[s.poolSourceStage]);
-    else if (s.mixedPool) { add(s, 'm', src.m); add(s, 'w', src.w); }
-  }
-  return slots;
+  return p.stages.map((s) => ({ stage: s.stageId, label: s.label, kind: s.kind || 'single', pool: s.pool, offers: s.bankerOffers || [] }));
 }
 
-// [r1, r2, r3, final]: with 12 cards this is 4, 4, 1, 1. Fewer cards shrink round 2 only.
-export function planRounds(size, rounds = [4, 4, 1]) {
-  const r1 = rounds[0] ?? 4; const r3 = rounds[2] ?? 1;
-  const r2 = Math.max(1, size - 1 - r1 - r3 - 2);
-  return [r1, r2, r3, 1];
+// Flips per round for a board of `size`: 4, 3, 2, 1 on 12 cards. Smaller boards shrink round 1 only (always leaves a held card + 1 other).
+export function planRounds(size) {
+  const rest = ROUNDS.slice(1).reduce((a, b) => a + b, 0);
+  const r1 = Math.max(1, size - 2 - rest);
+  return [r1, ...ROUNDS.slice(1)];
 }
 
 export const createRun = (p) => ({ p, slots: buildSlots(p), idx: 0, roster: [], deals: [], board: null, done: false });
-export const ownedIds = (run) => new Set(run.roster.map((w) => w.id));
+export const ownedNames = (run) => new Set(run.roster.flatMap((w) => membersOf(w).map(norm)));
+const free = (owned, w) => !membersOf(w).some((m) => owned.has(norm(m)));
 
 export function startBoard(run) {
   const slot = run.slots[run.idx];
-  const owned = ownedIds(run);
-  const avail = slot.pool.filter((w) => !owned.has(w.id));
-  const cards = seededShuffle(avail.map((w) => w.id), `${run.p.id}:${run.idx}`).slice(0, BOARD_SIZE)
-    .map((id) => avail.find((w) => w.id === id));
-  const offers = slot.offers.filter((w) => !owned.has(w.id));
-  run.board = { slot, cards, offers, usedOffers: [], held: null, out: new Set(), rounds: planRounds(cards.length, slot.rounds), round: 0, left: 0, phase: 'hold', offer: null, result: null, dealt: false };
+  const owned = ownedNames(run);
+  const avail = slot.pool.filter((w) => free(owned, w));
+  const cards = seededShuffle(avail.map((w) => w.id), `${run.p.id}:${run.idx}`).slice(0, BOARD_SIZE).map((id) => avail.find((w) => w.id === id));
+  const offers = slot.offers.filter((w) => free(owned, w) && !cards.some((c) => c.id === w.id));
+  run.board = { slot, cards, offers, usedOffers: [], held: null, out: new Set(), rounds: planRounds(cards.length), round: 0, left: 0, phase: 'hold', offer: null, result: null, dealt: false };
   return run.board;
 }
 
 export const remaining = (b) => b.cards.map((c, i) => i).filter((i) => !b.out.has(i));
+export const pts = (w) => w.weeklyFantasyPts;
+
+// Gold = top third of the board, silver = middle, bronze = value picks (by projected points).
+export function tierOf(b, i) {
+  const order = b.cards.map((_, k) => k).sort((x, y) => pts(b.cards[y]) - pts(b.cards[x]));
+  const rank = order.indexOf(i); const third = Math.ceil(b.cards.length / 3);
+  return rank < third ? 'gold' : rank < third * 2 ? 'silver' : 'bronze';
+}
 
 export function hold(b, i) {
   if (b.phase !== 'hold' || i < 0 || i >= b.cards.length) return false;
@@ -52,16 +55,25 @@ export function hold(b, i) {
   return true;
 }
 
-// Banker: the unused offer whose points are closest to the rounded average of the cards still in play.
+// The Banker's call: the unused offer closest to the rounded average of the cards still in play.
 export function makeOffer(b) {
   const rem = remaining(b);
-  const avg = Math.round(rem.reduce((s, i) => s + b.cards[i].weeklyFantasyPts, 0) / rem.length);
+  const avg = Math.round(rem.reduce((s, i) => s + pts(b.cards[i]), 0) / rem.length);
   let best = null;
   for (const o of b.offers) {
     if (b.usedOffers.includes(o.id)) continue;
-    if (!best || Math.abs(o.weeklyFantasyPts - avg) < Math.abs(best.weeklyFantasyPts - avg)) best = o;
+    if (!best || Math.abs(pts(o) - avg) < Math.abs(pts(best) - avg)) best = o;
   }
   return best ? { wrestler: best, avg } : null;
+}
+
+function afterRound(b, revealed) {
+  b.round++;
+  const offer = makeOffer(b);
+  if (offer) { b.offer = offer; b.usedOffers.push(offer.wrestler.id); b.phase = 'offer'; return { type: 'offer', revealed, offer }; }
+  if (b.round >= b.rounds.length) { b.phase = 'final'; return { type: 'final', revealed, noOffer: true }; }
+  b.left = b.rounds[b.round];
+  return { type: 'out', revealed, noOffer: true };
 }
 
 export function eliminate(b, i) {
@@ -69,12 +81,7 @@ export function eliminate(b, i) {
   b.out.add(i); b.left--;
   const revealed = b.cards[i];
   if (b.left > 0) return { type: 'out', revealed };
-  b.round++;
-  if (b.round >= 4) { b.phase = 'final'; return { type: 'final', revealed }; }
-  const offer = makeOffer(b);
-  if (!offer) { b.left = b.rounds[b.round]; return { type: 'out', revealed, noOffer: true }; }
-  b.offer = offer; b.usedOffers.push(offer.wrestler.id); b.phase = 'offer';
-  return { type: 'offer', revealed, offer };
+  return afterRound(b, revealed);
 }
 
 export function deal(b) {
@@ -84,7 +91,9 @@ export function deal(b) {
 }
 export function noDeal(b) {
   if (b.phase !== 'offer') return false;
-  b.offer = null; b.phase = 'elim'; b.left = b.rounds[b.round];
+  b.offer = null;
+  if (b.round >= b.rounds.length) { b.phase = 'final'; return true; } // 2 cards left: Keep or Swap
+  b.phase = 'elim'; b.left = b.rounds[b.round];
   return true;
 }
 export function finalChoice(b, swap) {
@@ -94,38 +103,56 @@ export function finalChoice(b, swap) {
   return b.result;
 }
 
-// Put the board's result on the roster and move on. Returns true when all slots are filled.
+// Put the board's result on the roster and move on. Returns true when all four stages are done.
 export function lockIn(run) {
   const b = run.board;
-  run.roster.push({ ...b.result, slot: b.slot.label, gender: b.slot.gender });
+  run.roster.push({ ...b.result, slot: b.slot.label, kind: b.slot.kind });
   run.deals.push(b.dealt);
   run.idx++; run.board = null;
   run.done = run.idx >= run.slots.length;
   return run.done;
 }
 
-export function maxScore(p) {
-  const byGender = { m: [], w: [] };
-  const seen = new Set();
-  for (const s of p.stages) if (s.pool) {
-    for (const w of [...s.pool, ...(s.bankerOffers || [])]) if (!seen.has(w.id)) { seen.add(w.id); byGender[genderOf(s)].push(w.weeklyFantasyPts); }
-  }
-  const slots = buildSlots(p);
-  const need = { m: slots.filter((s) => s.gender === 'm').length, w: slots.filter((s) => s.gender === 'w').length };
-  const top = (arr, n) => arr.sort((a, b) => b - a).slice(0, n).reduce((a, b) => a + b, 0);
-  return top(byGender.m, need.m) + top(byGender.w, need.w);
-}
+export const maxScore = (p) => p.stages.reduce((s, st) => s + Math.max(...st.pool.map(pts)), 0);
 
 export function buildOutcome(p, run) {
-  const score = run.roster.reduce((s, w) => s + w.weeklyFantasyPts, 0);
+  const score = run.roster.reduce((s, w) => s + pts(w), 0);
   const max = maxScore(p);
   const points = clamp(Math.round((100 * score) / max), 0, 100);
-  const em = (pts) => (pts >= 20 ? '🟩' : pts >= 12 ? '🟨' : pts >= 6 ? '🟧' : '🟥');
-  return { win: points >= 65, points, score, max,
-    tier: points >= 80 ? 'Dream Roster' : points >= 65 ? 'Strong Roster' : points >= 45 ? 'Solid Roster' : 'Bargain Bin',
+  const em = (w) => (pts(w) >= 24 ? '🟨' : pts(w) >= 14 ? '⬜' : '🟫');
+  return { win: points >= 60, points, score, max,
+    tier: points >= 80 ? 'Dream Roster' : points >= 60 ? 'Strong Roster' : points >= 40 ? 'Solid Roster' : 'Bargain Bin',
     summary: `${score} fantasy pts`,
-    grid: [run.roster.map((w, i) => (run.deals[i] ? '🏦' : '🃏') + em(w.weeklyFantasyPts)).join(' ')] };
+    grid: [run.roster.map((w, i) => (run.deals[i] ? '🏦' : '🃏') + em(w)).join(' ')] };
 }
+
+// ---------- weekly TV box-score fantasy ----------
+export const SCORING_KEY = { appearance: 2, promo: 1.5, finisher: 2, win: 5, titleDefense: 6, titleWin: 10, loss: -2 };
+export const KEY_LABELS = [['appearance', '+2 TV appearance'], ['promo', '+1.5 promo'], ['finisher', '+2 finisher'], ['win', '+5 win'], ['titleDefense', '+6 title defense'], ['titleWin', '+10 title win'], ['loss', '−2 pin / DQ loss']];
+export const SHOWS = ['Raw', 'NXT', 'SmackDown'];
+export function scoreBox(b) {
+  const k = SCORING_KEY;
+  return (b.appearances || 0) * k.appearance + (b.promos || 0) * k.promo + (b.finishers || 0) * k.finisher + (b.wins || 0) * k.win
+    + (b.titleDefenses || 0) * k.titleDefense + (b.titleWins || 0) * k.titleWin + (b.losses || 0) * k.loss;
+}
+export const actualOf = (w) => Object.values(w.box || {}).reduce((s, b) => s + scoreBox(b), 0);
+// The Banker keeps the best projected card in each stage that you did not take (and that is not already on his own lineup).
+export function bankerLineup(p, roster) {
+  const taken = new Set(roster.flatMap((w) => membersOf(w).map(norm)));
+  const out = [];
+  for (const st of p.stages) {
+    const pick = [...st.pool, ...(st.bankerOffers || [])].filter((w) => !membersOf(w).some((m) => taken.has(norm(m)))).sort((a, b) => pts(b) - pts(a))[0];
+    if (pick) { out.push({ ...pick, slot: st.label }); membersOf(pick).forEach((m) => taken.add(norm(m))); }
+  }
+  return out;
+}
+export function slateResult(p, roster) {
+  const banker = bankerLineup(p, roster);
+  const mine = roster.reduce((s, w) => s + actualOf(w), 0); const his = banker.reduce((s, w) => s + actualOf(w), 0);
+  return { banker, mine, his, win: mine > his, tie: mine === his };
+}
+export const boxLine = (b) => [['appearances', 'TV'], ['promos', 'promo'], ['finishers', 'finisher'], ['wins', 'win'], ['titleDefenses', 'defense'], ['titleWins', 'title win'], ['losses', 'loss']]
+  .filter(([k]) => b[k]).map(([k, l]) => `${b[k]} ${l}`).join(' · ');
 
 // ---------- UI ----------
 export default {
@@ -134,78 +161,101 @@ export default {
     const p = ctx.puzzle;
     const run = createRun(p);
     let reported = false;
+    let view = null;
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
     const head = h('div', { class: 'scoreboard compact' });
     const area = h('div', { class: 'bb' });
     const rosterEl = h('div', { class: 'bb-roster' });
-    el.replaceChildren(h('p', { class: 'muted small' }, 'Build 6 wrestlers. Card points stay hidden until a card is eliminated.'), head, area, msg, rosterEl);
+    el.replaceChildren(h('p', { class: 'muted small' }, 'Four weekly stages from Raw, NXT and SmackDown projections. Pick a card to hold, flip 4, then 3, 2 and 1 more, and take or refuse each Banker call. Two cards left? Keep or swap. The Remaining Options list shows every projected score still in play. After four stages, simulate the weekly TV slate to see the real box scores.'),
+      h('p', { class: 'bb-key small muted' }, `Scoring: ${KEY_LABELS.map((k) => k[1]).join(' · ')}`),
+      head, area, rosterEl, msg);
+
+    const short = (label) => label.replace(/^Stage \d: /, '');
 
     function drawRoster() {
-      rosterEl.replaceChildren(h('h4', null, 'YOUR ROSTER'), h('ul', { class: 'bb-list' },
+      rosterEl.replaceChildren(h('h4', null, 'YOUR WEEKLY ROSTER'), h('ul', { class: 'bb-list' },
         run.slots.map((s, i) => {
           const w = run.roster[i];
-          return h('li', { class: w ? 'on' : '' }, h('span', null, s.label.replace(/^Stage \d: /, '').replace(/ \(.*\)/, '')),
-            h('strong', null, w ? `${w.name} · ${w.weeklyFantasyPts}` : '—'));
+          return h('li', { class: w ? 'on' : i === run.idx ? 'now' : '' }, h('span', null, short(s.label)), h('strong', null, w ? `${w.name} · ${pts(w)}` : i === run.idx ? 'On the board…' : '—'));
         })));
     }
     function drawHead() {
-      const total = run.roster.reduce((s, w) => s + w.weeklyFantasyPts, 0);
+      const total = run.roster.reduce((s, w) => s + pts(w), 0);
       head.replaceChildren(
         h('div', { class: 'stat gold' }, h('span', null, 'FANTASY PTS'), h('strong', null, String(total))),
-        h('div', { class: 'stat' }, h('span', null, 'SPOT'), h('strong', null, `${Math.min(run.idx + 1, run.slots.length)}/${run.slots.length}`)));
+        h('div', { class: 'stat' }, h('span', null, 'STAGE'), h('strong', null, `${Math.min(run.idx + 1, run.slots.length)}/${run.slots.length}`)));
     }
 
-    function cardBtn(b, i, onPick, label) {
-      const w = b.cards[i]; const out = b.out.has(i); const held = b.held === i;
-      const btn = h('button', { type: 'button', class: `bb-card${out ? ' out' : ''}${held ? ' held' : ''}`, disabled: out || !onPick },
-        h('strong', null, w.name), h('small', null, `${w.brand} · ${w.tier}`),
-        h('span', { class: 'rating' }, out ? String(w.weeklyFantasyPts) : held ? '★' : '?'));
-      if (label && !out) btn.setAttribute('aria-label', `${label} ${w.name}`);
-      if (onPick && !out) btn.addEventListener('click', () => onPick(i));
-      return btn;
+    function buildView(b) {
+      const lo = Math.min(...b.cards.map(pts)); const hi = Math.max(...b.cards.map(pts));
+      const cards = b.cards.map((w, i) => {
+        const tier = tierOf(b, i);
+        const back = h('div', { class: 'bb-face back' }, h('small', null, 'RINGGRID'), h('span', { class: 'bb-no' }, String(i + 1)), h('small', { class: 'bb-range' }, `${lo}–${hi} PTS`));
+        const front = h('div', { class: `bb-face front ${tier}` }, h('span', { class: `bb-badge ${tier}` }, tier.toUpperCase()), portrait({ name: membersOf(w)[0], imageUrl: w.imageUrl }, 'mini'), h('strong', null, w.name), h('small', null, w.brand || ''), h('span', { class: 'rating' }, `${pts(w)} pts`));
+        const btn = h('button', { type: 'button', class: 'bb-card', 'aria-label': `Card ${i + 1}` }, h('div', { class: 'bb-inner' }, back, front), h('span', { class: 'bb-mine' }, 'YOUR PICK'));
+        btn.addEventListener('click', () => onCard(i));
+        return btn;
+      });
+      const sorted = b.cards.map((_, i) => i).sort((x, y) => pts(b.cards[y]) - pts(b.cards[x]));
+      const items = sorted.map((i) => h('li', { class: tierOf(b, i) }, h('span', null, b.cards[i].name), h('b', null, String(pts(b.cards[i])))));
+      const panel = h('div', { class: 'bb-panel' });
+      area.replaceChildren(h('h3', { class: 'bb-title' }, b.slot.label),
+        h('div', { class: 'bb-layout' }, h('div', { class: 'bb-grid' }, cards),
+          h('aside', { class: 'bb-side' }, h('h4', null, 'REMAINING OPTIONS'), h('ul', { class: 'bb-check' }, items))),
+        panel);
+      view = { b, cards, items, sorted, panel };
+    }
+
+    function onCard(i) {
+      const b = view.b;
+      if (b.phase === 'hold') { hold(b, i); msg.textContent = `Card ${i + 1} is your pick. Now flip ${b.left}.`; }
+      else if (b.phase === 'elim') {
+        const r = eliminate(b, i);
+        if (!r) return;
+        msg.textContent = `Out: ${r.revealed.name} (${pts(r.revealed)} pts)`;
+      } else return;
+      paint();
+    }
+
+    function paint() {
+      const { b, cards, items, sorted, panel } = view;
+      cards.forEach((btn, i) => {
+        const out = b.out.has(i);
+        btn.classList.toggle('flipped', out || b.phase === 'done');
+        btn.classList.toggle('held', b.held === i);
+        btn.classList.toggle('out', out && b.phase !== 'done');
+        btn.disabled = !(b.phase === 'hold' || (b.phase === 'elim' && !out && b.held !== i));
+      });
+      items.forEach((li, k) => li.classList.toggle('out', b.out.has(sorted[k])));
+      if (b.phase === 'hold') {
+        panel.replaceChildren(h('p', { class: 'prompt' }, 'Pick the card you want to hold. Hidden inside is your roster spot.'));
+      } else if (b.phase === 'elim') {
+        panel.replaceChildren(h('p', { class: 'prompt' }, `Flip ${b.left} more card${b.left === 1 ? '' : 's'}.`));
+      } else if (b.phase === 'offer') {
+        const o = b.offer.wrestler;
+        panel.replaceChildren(h('div', { class: 'bb-offer call' }, h('h4', null, '📞 THE BANKER CALLS'),
+          h('p', { class: 'prompt' }, `${o.name}${o.brand ? ` · ${o.brand}` : ''}`), h('p', { class: 'gold' }, `${pts(o)} projected pts (average of the options left: ${b.offer.avg})`),
+          h('div', { class: 'actions' },
+            h('button', { type: 'button', class: 'btn primary big', onClick: () => { deal(b); msg.textContent = ''; paint(); } }, '✅ Accept Offer'),
+            h('button', { type: 'button', class: 'btn ghost big', onClick: () => { noDeal(b); msg.textContent = ''; paint(); } }, '🚫 Decline Offer'))));
+      } else if (b.phase === 'final') {
+        const other = remaining(b).find((i) => i !== b.held);
+        panel.replaceChildren(h('div', { class: 'bb-offer call' }, h('p', { class: 'prompt' }, `Two cards left: yours (${b.held + 1}) and card ${other + 1}. Keep or swap?`),
+          h('div', { class: 'actions' },
+            h('button', { type: 'button', class: 'btn primary big', onClick: () => { finalChoice(b, false); msg.textContent = ''; paint(); } }, '🃏 Keep my card'),
+            h('button', { type: 'button', class: 'btn ghost big', onClick: () => { finalChoice(b, true); msg.textContent = ''; paint(); } }, `🔁 Swap for card ${other + 1}`))));
+      } else if (b.phase === 'done') {
+        const r = b.result;
+        msg.textContent = `${b.dealt ? '🏦 Deal!' : '🃏 Final card:'} ${r.name} joins your roster (${pts(r)} pts).`;
+        panel.replaceChildren(h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn primary big', onClick: () => { const done = lockIn(run); msg.textContent = ''; render(); return done; } }, run.idx + 1 >= run.slots.length ? 'Finish roster ➜' : 'Next stage ➜')));
+      }
     }
 
     function render() {
       drawHead(); drawRoster();
       if (run.done) return finish();
-      const b = run.board || startBoard(run);
-      const title = h('h3', { class: 'bb-title' }, b.slot.label);
-      const grid = (onPick, label) => h('div', { class: 'bb-grid' }, b.cards.map((_, i) => cardBtn(b, i, onPick && i !== b.held ? onPick : (b.phase === 'hold' ? onPick : null), label)));
-
-      if (b.phase === 'hold') {
-        msg.textContent = 'Pick the card you want to hold.';
-        area.replaceChildren(title, grid((i) => { hold(b, i); render(); }, 'Hold'));
-      } else if (b.phase === 'elim') {
-        msg.textContent = `Eliminate ${b.left} more card${b.left === 1 ? '' : 's'}.`;
-        area.replaceChildren(title, grid((i) => {
-          const r = eliminate(b, i);
-          if (!r) return;
-          msg.textContent = `Out: ${r.revealed.name} (${r.revealed.weeklyFantasyPts} pts)`;
-          render();
-        }, 'Eliminate'));
-      } else if (b.phase === 'offer') {
-        const o = b.offer.wrestler;
-        area.replaceChildren(title, grid(null),
-          h('div', { class: 'bb-offer' }, h('h4', null, '🏦 THE BANKER OFFERS'),
-            h('p', { class: 'prompt' }, `${o.name} · ${o.brand}`), h('p', { class: 'gold' }, `${o.weeklyFantasyPts} fantasy pts (average of the cards left: ${b.offer.avg})`),
-            h('div', { class: 'actions' },
-              h('button', { type: 'button', class: 'btn primary big', onClick: () => { deal(b); render(); } }, '✅ Deal'),
-              h('button', { type: 'button', class: 'btn ghost big', onClick: () => { noDeal(b); render(); } }, '🚫 No Deal'))));
-        msg.textContent = 'Deal takes the offered wrestler and ends this board.';
-      } else if (b.phase === 'final') {
-        const other = remaining(b).find((i) => i !== b.held);
-        msg.textContent = 'Two cards left. Keep yours or swap.';
-        area.replaceChildren(title, grid(null),
-          h('div', { class: 'bb-offer' }, h('p', { class: 'prompt' }, `Keep ${b.cards[b.held].name} or swap for ${b.cards[other].name}?`),
-            h('div', { class: 'actions' },
-              h('button', { type: 'button', class: 'btn primary big', onClick: () => { finalChoice(b, false); render(); } }, '🃏 Keep'),
-              h('button', { type: 'button', class: 'btn ghost big', onClick: () => { finalChoice(b, true); render(); } }, '🔁 Swap'))));
-      } else if (b.phase === 'done') {
-        const r = b.result;
-        msg.textContent = `${b.dealt ? '🏦 Deal!' : '🃏 Final card:'} ${r.name} joins your roster (${r.weeklyFantasyPts} pts).`;
-        area.replaceChildren(title, grid(null),
-          h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn primary big', onClick: () => { lockIn(run); render(); } }, run.idx + 1 >= run.slots.length ? 'See final score ▶' : 'Next spot ▶')));
-      }
+      if (!run.board) { startBoard(run); buildView(run.board); }
+      paint();
     }
 
     function finish() {
@@ -213,7 +263,26 @@ export default {
       const o = buildOutcome(p, run);
       area.replaceChildren(h('h3', { class: 'bb-title' }, `Roster complete: ${o.summary}`));
       msg.textContent = `${o.summary} · ${o.tier} (best possible ${o.max}).`;
+      const slateBtn = h('button', { type: 'button', class: 'btn primary big' }, '📺 Simulate Weekly TV Slate');
+      const slate = h('div', { class: 'bb-slate' });
+      slateBtn.addEventListener('click', () => { slateBtn.hidden = true; showSlate(slate); });
+      area.append(h('div', { class: 'actions' }, slateBtn), slate);
       ctx.complete(o);
+    }
+    function row(w, who) {
+      const shows = Object.entries(w.box || {});
+      return h('li', { class: 'bb-box' }, h('div', { class: 'bb-box-head' }, h('strong', null, w.name), h('span', null, `${who} · proj ${pts(w)} → actual ${actualOf(w)}`)),
+        h('ul', null, shows.map(([show, b]) => h('li', null, h('em', null, show), h('span', null, boxLine(b) || 'no action'), h('b', null, `${scoreBox(b)}`)))));
+    }
+    function showSlate(host) {
+      const r = slateResult(p, run.roster);
+      host.replaceChildren(h('h3', { class: 'bb-title' }, 'Weekly TV Box Score'),
+        h('p', { class: 'muted small' }, p.boxScoreSource || ''),
+        h('div', { class: 'bb-vs' },
+          h('div', null, h('h4', null, 'YOUR LINEUP'), h('ul', { class: 'bb-boxes' }, run.roster.map((w) => row(w, w.slot ? short(w.slot) : ''))), h('p', { class: 'gold' }, `Total ${r.mine}`)),
+          h('div', null, h('h4', null, "THE BANKER'S LINEUP"), h('ul', { class: 'bb-boxes' }, r.banker.map((w) => row(w, short(w.slot)))), h('p', { class: 'gold' }, `Total ${r.his}`))),
+        h('p', { class: 'prompt' }, r.tie ? '🤝 Dead heat with the Banker.' : r.win ? `🏆 You beat the Banker by ${r.mine - r.his}.` : `🏦 The Banker wins by ${r.his - r.mine}.`));
+      if (r.win) pyro(host, 50);
     }
     render();
   },

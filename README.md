@@ -4,7 +4,7 @@ Free, static wrestling mini-game hub for GitHub Pages: <https://ringgrid.github.
 
 Plain HTML, CSS and vanilla JS (ES modules). No build step, no backend, no paid services. Streaks, stats and finished boards live in the browser's `localStorage`.
 
-**Live now (12):** Keep / Cut, Blind Auction, Top 5 Countdown, Guess the Category, Draft Grid, Score / Target, Tiered Quiz, Higher or Lower, The Ladder, Banker's Board, Ring Golf, Name That Theme.
+**Live now (12):** Keep / Cut, Blind Auction, Top 5 Countdown, Guess the Category, Grid, Score / Target, Krillion, Higher or Lower, Ladder Challenge, Banker's Board, Ring Golf, Name That Theme.
 
 **Challenge a Buddy:** every result screen has a button that copies a link (`?challenge=...`) holding the puzzle id and your RingPoints. Your friend opens it, plays the exact same board, and sees a head-to-head result. **Pass the device** does the same on one screen. No server needed.
 

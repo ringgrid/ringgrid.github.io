@@ -1,6 +1,7 @@
 // RingGrid hub: hash router, mode cards, play view, rules/stats modals, result card, RingRating.
 import { h, clear, $ } from './core/dom.js';
-import { loadManifest, loadPuzzles, resolveSelection, selectorOptions, selectedValue } from './core/data.js';
+import { setPortraits } from './core/portrait.js';
+import { loadManifest, loadPortraits, loadPuzzles, resolveSelection, selectorOptions, selectedValue } from './core/data.js';
 import { dayNumber, epochDay } from './core/daily.js';
 import * as store from './core/storage.js';
 import { buildShare, wireShareButton } from './core/share.js';
@@ -11,6 +12,7 @@ import { loadGame } from './core/registry.js';
 const root = $('#app');
 let manifest; let epoch; let today; let playToken = 0;
 let challenge = null; // a buddy's challenge from ?challenge=...
+const CAT_NAMES = { draft: 'Draft & Booking', trivia: 'Trivia & Lists', stat: 'Stat & Streak' };
 const modeById = (id) => manifest.modes.find((m) => m.id === id);
 
 async function boot() {
@@ -20,6 +22,7 @@ async function boot() {
     root.replaceChildren(h('p', { class: 'error' }, 'Could not load data/manifest.json. If you opened index.html directly, run a local server (see README).'));
     return;
   }
+  setPortraits(await loadPortraits());
   epoch = epochDay(manifest.site.epoch);
   today = dayNumber();
   store.pruneDaily(today); // daily reset: yesterday's finished Daily boards are cleared, streaks stay
@@ -36,6 +39,13 @@ async function boot() {
   $('#btn-stats').addEventListener('click', showStats);
   window.addEventListener('hashchange', route);
   route();
+  // Midnight rollover: new day => Daily #n+1 and yesterday moves to Archive. Never interrupts a game in progress.
+  const rollover = () => {
+    if (dayNumber() === today) return;
+    if (!document.querySelector('.play-head') || document.querySelector('.result-card')) route();
+  };
+  setInterval(rollover, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) rollover(); });
 }
 
 function parseHash() {
@@ -151,14 +161,15 @@ async function renderPlay(mode, selStr) {
   if (token !== playToken) return;
   const sel = resolveSelection(pf, selStr, today, epoch);
   const activeCh = sel && challenge && challenge.mode === mode.id && sel.kind === 'library' && sel.puzzle.id === challenge.puzzleId ? challenge : null;
-  let rival = activeCh ? { points: activeCh.points, label: 'Your buddy', me: 'You' } : null;
+  let rival = activeCh && activeCh.points != null ? { points: activeCh.points, label: 'Your buddy', me: 'You', detail: activeCh.detail || '' } : null;
+  let myPoints = null; let myDetail = '';
 
   const tabs = h('nav', { class: 'tabs', 'aria-label': 'Game modes' }, manifest.modes.map((m) =>
     h('a', { href: `#/play/${m.id}`, class: `tab${m.id === mode.id ? ' active' : ''}${m.status === 'live' ? '' : ' soon'}`, 'aria-current': m.id === mode.id ? 'page' : null }, `${m.icon} ${m.title}`)));
 
   const board = h('div', { class: 'board' });
   const result = h('div', { class: 'result' });
-  const head = h('div', { class: 'play-head' });
+  const head = h('div', { class: 'play-head', 'data-cat': mode.category || 'draft' });
   const bar = h('div', { class: 'play-bar' });
 
   if (sel) {
@@ -170,12 +181,18 @@ async function renderPlay(mode, selStr) {
     }
     select.addEventListener('change', () => { location.hash = `#/play/${mode.id}?sel=${encodeURIComponent(select.value)}`; });
     bar.append(select);
-    head.append(h('h2', null, sel.puzzle.title), h('p', { class: 'muted' }, `${mode.title} · ${sel.label}${sel.kind === 'daily' ? ' · counts toward your streak' : ' · free play'}`),
-      activeCh ? h('p', { class: 'challenge-banner' }, `⚔️ Buddy challenge: they scored ${activeCh.points} RingPoints. Beat it!`) : null);
+    head.append(h('p', { class: 'kicker' }, `${mode.icon} ${CAT_NAMES[mode.category] || 'RingGrid'}`), h('h2', null, sel.puzzle.title), h('p', { class: 'muted' }, `${mode.title} · ${sel.label}${sel.kind === 'daily' ? ' · counts toward your streak' : ' · free play'}`));
+    if (activeCh) head.append(h('p', { class: 'challenge-banner' }, activeCh.points != null ? `⚔️ Buddy challenge: they scored ${activeCh.points} RingPoints. Beat it!` : '⚔️ A buddy challenged you to this exact board. Finish it, then send your score back.'));
   } else {
     head.append(h('h2', null, `${mode.icon} ${mode.title}`));
   }
   bar.append(h('button', { class: 'btn ghost', type: 'button', onClick: () => showRules(mode) }, '❓ Rules'));
+  if (sel) { // Challenge a Buddy on every game screen: copies a real link to this exact board (with your score once you have one)
+    const topBtn = h('button', { class: 'btn ghost', type: 'button' }, '⚔️ Challenge a Buddy');
+    wireShareButton(topBtn, () => challengeText({ modeTitle: mode.title, points: myPoints,
+      url: challengeUrl(location.origin + location.pathname, { mode: mode.id, puzzleId: sel.puzzle.id, points: myPoints, detail: myDetail }) }));
+    bar.append(topBtn);
+  }
   root.replaceChildren(tabs, head, bar, board, result);
 
   if (!sel) { game.mount(board, { mode, pf, puzzle: null }); return; }
@@ -183,11 +200,11 @@ async function renderPlay(mode, selStr) {
   const ctxBase = { mode, pf, puzzle: sel.puzzle, label: sel.label };
   const start = (practice) => {
     clear(board); clear(result);
-    game.mount(board, { ...ctxBase, practice, complete: (o) => finish(o, practice) });
+    game.mount(board, { ...ctxBase, practice, rival, complete: (o) => finish(o, practice) });
   };
 
   function finish(outcome, practice) {
-    const points = outcome.points ?? 0;
+    const points = outcome.points ?? 0; myPoints = points; myDetail = outcome.detail || '';
     const list = store.todayPoints(today).filter((x) => x.mode !== mode.id);
     if (!practice && sel.kind === 'daily') list.push({ mode: mode.id, points });
     const share = buildShare({ modeTitle: mode.title, label: sel.label, puzzleTitle: sel.puzzle.title, outcome, extra: ratingLines(points, list) });
@@ -212,7 +229,7 @@ async function renderPlay(mode, selStr) {
     wireShareButton(shareBtn, () => share);
     const challengeBtn = h('button', { class: 'btn ghost', type: 'button' }, '⚔️ Challenge a Buddy');
     wireShareButton(challengeBtn, () => challengeText({ modeTitle: mode.title, points,
-      url: challengeUrl(location.origin + location.pathname, { mode: mode.id, puzzleId: sel.puzzle.id, points }) }));
+      url: challengeUrl(location.origin + location.pathname, { mode: mode.id, puzzleId: sel.puzzle.id, points, detail: myDetail }) }));
     result.replaceChildren(h('div', { class: `result-card${win ? ' win' : ''}` },
       h('h3', null, win ? '🏆 Victory' : '💥 Not this time'),
       h('p', null, `${tier} · ${summary}`),
@@ -221,13 +238,14 @@ async function renderPlay(mode, selStr) {
       h('pre', { class: 'share-box', tabindex: '0' }, share),
       note ? h('p', { class: 'gold' }, note) : null,
       h('div', { class: 'actions' }, shareBtn, challengeBtn,
-        h('button', { class: 'btn ghost', type: 'button', onClick: () => { rival = { points, label: 'Player 1', me: 'Player 2' }; start(true); } }, '👥 Pass the device'),
+        h('button', { class: 'btn ghost', type: 'button', onClick: () => { rival = { points, label: 'Player 1', me: 'Player 2', detail: myDetail }; start(true); } }, '👥 Pass the device'),
         completedView ? h('button', { class: 'btn ghost', type: 'button', onClick: () => start(true) }, '🔁 Replay (practice)') : null)));
     result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   const done = store.getResult(mode.id, sel.key);
   if (done) {
+    myPoints = done.points ?? 0;
     board.replaceChildren(h('p', { class: 'muted' }, 'You already finished this board.'));
     showResult(done.win, done.tier, done.summary, done.share, sel.kind === 'daily' ? `🔥 Streak ${store.getStreak(mode.id, today).current}` : '', true, done.points ?? 0);
   } else start(false);

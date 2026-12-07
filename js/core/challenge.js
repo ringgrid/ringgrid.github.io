@@ -3,16 +3,19 @@
 const enc = (s) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const dec = (s) => atob(s.replace(/-/g, '+').replace(/_/g, '/'));
 
-export function encodeChallenge({ mode, puzzleId, points }) {
-  return enc(`${mode}|${puzzleId}|${Math.round(points)}`);
+export function encodeChallenge({ mode, puzzleId, points, detail }) {
+  const base = `${mode}|${puzzleId}|${points == null ? '' : Math.round(points)}`;
+  return enc(detail ? `${base}|${detail}` : base); // detail = optional game card (Ring Golf guesses)
 }
 
 export function decodeChallenge(code) {
   try {
-    const [mode, puzzleId, pts] = dec(String(code || '')).split('|');
+    const [mode, puzzleId, pts, detail] = dec(String(code || '')).split('|');
+    if (!mode || !puzzleId) return null;
+    if (pts === '' || pts === undefined) return { mode, puzzleId, points: null, ...(detail ? { detail } : {}) }; // board-only challenge (no score yet)
     const points = Number(pts);
-    if (!mode || !puzzleId || !Number.isFinite(points) || points < 0 || points > 100) return null;
-    return { mode, puzzleId, points };
+    if (!Number.isFinite(points) || points < 0 || points > 100) return null;
+    return detail ? { mode, puzzleId, points, detail } : { mode, puzzleId, points };
   } catch { return null; }
 }
 
@@ -30,5 +33,6 @@ export function compareScores(mine, theirs) {
 }
 
 export function challengeText({ modeTitle, points, url }) {
+  if (points == null) return `⚔️ RingGrid challenge · ${modeTitle}\nI dare you to play this exact board. Finish it, then send me your score:\n${url}`;
   return `⚔️ RingGrid challenge · ${modeTitle}\nI scored ${points} RingPoints. Think you can beat me? Same board:\n${url}`;
 }

@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "for f in js/*.js js/core/*.js js/games/*.js tests/*.mjs; do node --check $f || exit 1; done",
+    "check": "for f in js/*.js js/core/*.js js/games/*.js tests/*.mjs scripts/*.mjs; do node --check $f || exit 1; done",
+    "populate": "node scripts/populate_data.mjs",
     "test": "node tests/logic.test.mjs",
     "serve": "python3 -m http.server 8000"
   }

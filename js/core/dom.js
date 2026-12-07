@@ -18,3 +18,12 @@ export function h(tag, attrs, ...kids) {
 }
 export const clear = (el) => { el.replaceChildren(); return el; };
 export const $ = (sel, root = document) => root.querySelector(sel);
+
+// Safety net: append/prepend/replaceChildren would print "null"/"undefined"/"false" as text. Skip those values everywhere.
+if (typeof Element !== 'undefined' && !Element.prototype.__ringgridSafe) {
+  for (const m of ['append', 'prepend', 'replaceChildren']) {
+    const orig = Element.prototype[m];
+    Element.prototype[m] = function safe(...kids) { return orig.apply(this, kids.flat().filter((k) => k != null && k !== false && k !== true)); };
+  }
+  Element.prototype.__ringgridSafe = true;
+}

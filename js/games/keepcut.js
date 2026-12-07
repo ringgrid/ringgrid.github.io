@@ -1,14 +1,16 @@
 // Keep / Cut — blind, one card at a time. Dynamic keepLimit / cutLimit per puzzle.
-// Score = consensus alignment (10 per card) + deep-cut bonus (a fifth of the card's rarityBonus when you KEEP a card the room cut).
+// You must tap Keep or Cut on every card; a full side simply disables its button.
+// Score = 10 points for each card you place the way the room did.
 import { h } from '../core/dom.js';
 import { seededShuffle } from '../core/daily.js';
 import { clamp } from '../core/rating.js';
+import { portrait } from '../core/portrait.js';
 
 // ---------- pure logic (unit-tested) ----------
 export const revealOrder = (p) => seededShuffle(p.items.map((_, i) => i), p.id);
 
 export function createState(p) {
-  return { order: revealOrder(p), pos: 0, picks: {}, forced: [] };
+  return { order: revealOrder(p), pos: 0, picks: {} };
 }
 export const isDone = (st) => st.pos >= st.order.length;
 export function counts(st) {
@@ -16,29 +18,17 @@ export function counts(st) {
   return { keep: v.filter((x) => x === 'keep').length, cut: v.filter((x) => x === 'cut').length };
 }
 
-// When one side is full, the remaining cards are forced to the other side.
-function autoFill(p, st) {
-  while (!isDone(st)) {
-    const c = counts(st);
-    const keepFull = c.keep >= p.keepLimit; const cutFull = c.cut >= p.cutLimit;
-    if (keepFull && cutFull) { st.pos = st.order.length; break; }
-    if (!keepFull && !cutFull) break;
-    const idx = st.order[st.pos];
-    st.picks[idx] = keepFull ? 'cut' : 'keep';
-    st.forced.push(idx);
-    st.pos++;
-  }
-}
-
-// choice: 'keep' | 'cut' for the card currently on screen. Decisions are final.
+// choice: 'keep' | 'cut' for the card currently on screen. Decisions are final; nothing is auto-assigned.
 export function decide(p, st, choice) {
   if (isDone(st)) return { type: 'done' };
   const lim = { keep: p.keepLimit, cut: p.cutLimit };
+  if (choice !== 'keep' && choice !== 'cut') return { type: 'invalid' };
   if (counts(st)[choice] >= lim[choice]) return { type: 'full' };
   const idx = st.order[st.pos];
   st.picks[idx] = choice;
   st.pos++;
-  autoFill(p, st);
+  const c = counts(st);
+  if (c.keep >= p.keepLimit && c.cut >= p.cutLimit) st.pos = st.order.length; // both sides filled
   return { type: 'ok', idx, choice };
 }
 
@@ -65,25 +55,21 @@ export function tierFor(aligned, total) {
 export function scoreKeepCut(p, picks) {
   const set = consensusKeepSet(p);
   const per = p.items.map((it, i) => {
-    const keep = picks[i] === 'keep';
-    const aligned = keep === set.has(i);
-    const deep = keep && !set.has(i);
-    return { aligned, deep, pts: (aligned ? 10 : 0) + (deep ? Math.floor((it.rarityBonus || 0) / 5) : 0) };
+    const aligned = (picks[i] === 'keep') === set.has(i);
+    return { aligned, pts: aligned ? 10 : 0 };
   });
   const total = p.items.length;
   const aligned = per.filter((x) => x.aligned).length;
   const score = per.reduce((s, x) => s + x.pts, 0);
   const max = total * 10;
   const winAt = p.winAt ?? Math.ceil((total * 2) / 3);
-  return { per, aligned, total, deepCuts: per.filter((x) => x.deep).length, score, max,
-    points: clamp(Math.round((score / max) * 100), 0, 100), win: aligned >= winAt, tier: tierFor(aligned, total) };
+  return { per, aligned, total, score, max, points: clamp(Math.round((score / max) * 100), 0, 100), win: aligned >= winAt, tier: tierFor(aligned, total) };
 }
 
 export function buildOutcome(p, st) {
   const s = scoreKeepCut(p, st.picks);
-  const grid = st.order.map((i) => (s.per[i].aligned ? '🟩' : s.per[i].deep ? '🟨' : '🟥')).join('');
-  return { win: s.win, points: s.points, score: s.score, max: s.max, tier: s.tier,
-    summary: `${s.aligned}/${s.total} aligned${s.deepCuts ? ` · 💎${s.deepCuts} deep cut${s.deepCuts > 1 ? 's' : ''}` : ''}`, grid: [grid] };
+  const grid = st.order.map((i) => (s.per[i].aligned ? '🟩' : '🟥')).join('');
+  return { win: s.win, points: s.points, score: s.score, max: s.max, tier: s.tier, summary: `${s.aligned}/${s.total} matched the room`, grid: [grid] };
 }
 
 // ---------- UI ----------
@@ -94,37 +80,39 @@ export default {
     const st = createState(p);
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
     const stage = h('div', { class: 'kc-stage' });
-    const cols = h('div', { class: 'kc-cols' });
-    const meter = h('div', { class: 'scoreboard compact' });
+    const top = h('div', { class: 'kc-top' });
     let reported = false;
 
-    function pill(i) { return h('li', { class: 'pill' }, p.items[i].name, st.forced.includes(i) ? ' 🔒' : ''); }
+    const slots = (side, limit) => {
+      const placed = st.order.filter((i) => st.picks[i] === side);
+      return h('ol', { class: 'kc-slots' }, Array.from({ length: limit }, (_, n) => {
+        const i = placed[n];
+        const last = st.pos > 0 ? st.order[st.pos - 1] : null;
+        return h('li', { class: i != null ? `filled${i === last ? ' just' : ''}` : '' }, h('b', null, `${n + 1}.`),
+          i != null ? portrait(p.items[i], 'mini') : null, h('span', null, i != null ? p.items[i].name : ''));
+      }));
+    };
 
     function render() {
       const c = counts(st);
-      meter.replaceChildren(
-        h('div', { class: 'stat keep' }, h('span', null, `KEEP ${c.keep}/${p.keepLimit}`)),
-        h('div', { class: 'stat' }, h('span', null, isDone(st) ? 'DONE' : `CARD ${st.pos + 1}/${st.order.length}`)),
-        h('div', { class: 'stat cut' }, h('span', null, `CUT ${c.cut}/${p.cutLimit}`)));
-      cols.replaceChildren(
-        h('div', { class: 'kc-col keep' }, h('h4', null, 'KEEP'), h('ul', null, st.order.filter((i) => st.picks[i] === 'keep').map(pill))),
-        h('div', { class: 'kc-col cut' }, h('h4', null, 'CUT'), h('ul', null, st.order.filter((i) => st.picks[i] === 'cut').map(pill))));
+      top.replaceChildren(
+        h('div', { class: `kc-side keep${c.keep >= p.keepLimit ? ' full' : ''}` }, h('h4', null, `KEEP ${c.keep}/${p.keepLimit}`), slots('keep', p.keepLimit)),
+        h('div', { class: `kc-side cut${c.cut >= p.cutLimit ? ' full' : ''}` }, h('h4', null, `CUT ${c.cut}/${p.cutLimit}`), slots('cut', p.cutLimit)));
       if (!isDone(st)) {
         const it = p.items[st.order[st.pos]];
         const keepBtn = h('button', { class: 'btn keepbtn big', type: 'button', disabled: c.keep >= p.keepLimit }, '✅ KEEP');
         const cutBtn = h('button', { class: 'btn cutbtn big', type: 'button', disabled: c.cut >= p.cutLimit }, '✂️ CUT');
         keepBtn.addEventListener('click', () => act('keep'));
         cutBtn.addEventListener('click', () => act('cut'));
-        stage.replaceChildren(h('div', { class: 'kc-card' }, h('strong', null, it.name), h('span', { class: 'sub' }, it.tag || '')), h('div', { class: 'actions two' }, keepBtn, cutBtn));
-      } else {
-        finish();
-      }
+        stage.replaceChildren(
+          h('div', { class: 'kc-card' }, portrait(it, 'big'), h('div', null, h('strong', null, it.name), h('span', { class: 'sub' }, it.tag || ''))),
+          h('div', { class: 'actions two' }, keepBtn, cutBtn));
+      } else finish();
     }
 
     function act(choice) {
-      const before = st.forced.length;
-      decide(p, st, choice);
-      msg.textContent = st.forced.length > before ? 'One side is full — the remaining cards were assigned automatically 🔒' : '';
+      const r = decide(p, st, choice);
+      msg.textContent = r.type === 'full' ? `${choice === 'keep' ? 'Keep' : 'Cut'} is full — pick the other side.` : '';
       render();
     }
 
@@ -134,17 +122,14 @@ export default {
       stage.replaceChildren(h('ul', { class: 'kc-reveal' }, st.order.map((i) => {
         const it = p.items[i]; const r = s.per[i];
         return h('li', { class: r.aligned ? 'right' : 'wrong' },
-          h('div', { class: 'rv-head' }, h('strong', null, it.name), h('span', null, `${r.aligned ? '✅' : '❌'} Room: ${set.has(i) ? 'KEEP' : 'CUT'} · ${it.consensusKeep}% keep${r.deep ? ` · 💎 +${r.pts - (r.aligned ? 10 : 0)}` : ''}`)),
+          h('div', { class: 'rv-head' }, h('strong', null, it.name), h('span', null, `${r.aligned ? '✅' : '❌'} Room: ${set.has(i) ? 'KEEP' : 'CUT'} · ${it.consensusKeep}% keep`)),
           h('div', { class: 'bar' }, h('i', { style: `width:${it.consensusKeep}%` })));
       })));
       msg.textContent = `${s.aligned}/${s.total} matched the room · ${s.score}/${s.max} pts · ${s.tier}`;
       if (!reported) { reported = true; ctx.complete(buildOutcome(p, st)); }
     }
 
-    el.replaceChildren(
-      h('p', { class: 'prompt' }, p.title),
-      h('p', { class: 'muted small' }, `Blind pick: cards appear one at a time, no going back. Keep ${p.keepLimit}, cut ${p.cutLimit}. Rare keeps can earn a 💎 deep-cut bonus.`),
-      meter, stage, cols, msg);
+    el.replaceChildren(h('p', { class: 'prompt' }, p.title), top, stage, msg);
     render();
   },
 };
