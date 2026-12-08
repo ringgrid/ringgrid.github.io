@@ -6,6 +6,8 @@
     "check": "for f in js/*.js js/core/*.js js/games/*.js tests/*.mjs scripts/*.mjs; do node --check $f || exit 1; done",
     "populate": "node scripts/populate_data.mjs",
     "test": "node tests/logic.test.mjs",
-    "serve": "python3 -m http.server 8000"
+    "serve": "python3 -m http.server 8000",
+    "wwe": "node scripts/wwe_scrape.mjs",
+    "wwe:images": "node scripts/wwe_images.mjs"
   }
 }

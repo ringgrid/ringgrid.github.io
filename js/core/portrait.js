@@ -22,8 +22,9 @@ export function portrait(item, cls = '') {
   const box = h('div', { class: `portrait ${cls}`.trim(), style: `--hue:${hue}`, 'aria-hidden': 'true' }, h('span', { class: 'mono' }, monogram(item.name)));
   const src = imageFor(item.name, item.imageUrl);
   if (src) {
-    const img = h('img', { src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' });
+    const img = h('img', { src, alt: '', loading: item.eager ? 'eager' : 'lazy', referrerpolicy: 'no-referrer' });
     img.addEventListener('error', () => img.remove());
+    img.addEventListener('load', () => box.classList.add('has-img')); // hide the letter badge once the picture is in
     box.append(img);
   }
   return box;

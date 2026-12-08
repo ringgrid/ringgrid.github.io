@@ -18,7 +18,12 @@ import * as ld from '../js/games/ladder.js';
 import * as bb from '../js/games/banker.js';
 import * as rg from '../js/games/golf.js';
 import * as nt from '../js/games/theme.js';
-import { encodeChallenge, decodeChallenge, compareScores, challengeUrl, readChallengeFromSearch } from '../js/core/challenge.js';
+import * as ws from '../scripts/wwe_scrape.mjs';
+import * as wi from '../scripts/wwe_images.mjs';
+import * as pop from '../scripts/populate_data.mjs';
+import { setPortraits, imageFor } from '../js/core/portrait.js';
+import { monogram, isImageUrl } from '../js/core/portrait.js';
+import { encodeChallenge, decodeChallenge, compareScores, challengeUrl, challengeText, readChallengeFromSearch } from '../js/core/challenge.js';
 
 const load = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url)));
 let n = 0;
@@ -28,7 +33,7 @@ const epoch = epochDay(manifest.site.epoch);
 
 // ---------- core ----------
 test('daily helpers', () => {
-  assert.equal(isoFromDay(epoch), '2026-12-01');
+  assert.equal(isoFromDay(epoch), '2026-12-06'); // Daily #1 is Dec 6
   assert.equal(dailyIndex(13, 10, 4), 3); assert.equal(dailyIndex(14, 10, 4), 0); assert.equal(dailyIndex(9, 10, 4), 3);
   assert.equal(puzzleNumber(10, 10), 1); assert.deepEqual(archiveDays(10, 8, 14), [9, 8]);
   assert.deepEqual(seededShuffle([1, 2, 3, 4, 5], 'a'), seededShuffle([1, 2, 3, 4, 5], 'a'));
@@ -70,17 +75,18 @@ test('manifest + data: every mode has its key, ids unique, today dated puzzles r
   assert.equal(live.length, 12); assert.equal(manifest.modes.length, 12);
   for (const m of live) assert.ok(D[m.dataKey]?.length, m.id);
   for (const m of manifest.modes.filter((x) => x.status === 'stub')) assert.ok(D._preview[m.dataKey]);
-  const today = epoch + 5; // 2026-12-06
+  const today = epoch; // 2026-12-06 = Daily #1
   for (const m of live) {
     const pf = { puzzles: D[m.dataKey] };
     const r = resolveSelection(pf, 'daily', today, epoch);
     assert.equal(r.kind, 'daily'); assert.equal(r.puzzle.date, '2026-12-06', m.id);
     assert.equal(resolveSelection(pf, `d:${today + 2}`, today, epoch).kind, 'daily');
-    assert.ok(selectorOptions(pf, today, epoch).length > 5);
+    assert.ok(selectorOptions(pf, today, epoch).length >= 1); assert.ok(!selectorOptions(pf, today, epoch).some((o) => /library/i.test(o.group))); assert.equal(selectorOptions(pf, today, epoch)[0].text, "Today's Daily (#1)");
     assert.equal(new Set(pf.puzzles.map((p) => p.id)).size, pf.puzzles.length, `${m.id} dup ids`);
   }
-  assert.equal(resolveSelection({ puzzles: D.keep_cut }, 'daily', epoch + 6, epoch).puzzle.id, 'kc-3-5-002'); // dated 12-07
-  assert.equal(resolveSelection({ puzzles: D.keep_cut }, 'p:kc-001', epoch + 5, epoch).kind, 'library');
+  assert.equal(resolveSelection({ puzzles: D.keep_cut }, 'daily', epoch + 1, epoch).puzzle.id, 'kc-3-5-002'); // dated 12-07 = Daily #2
+  assert.equal(resolveSelection({ puzzles: D.keep_cut }, 'p:kc-001', epoch, epoch).kind, 'library');
+  assert.deepEqual(archiveDays(epoch + 1, epoch, 14), [epoch]); // Dec 6 moves to Archive on Dec 7
 });
 
 // ---------- Keep / Cut ----------
@@ -92,36 +98,41 @@ test('keepcut data + dynamic limits (3/3 and 3/5)', () => {
   }
   assert.deepEqual(D.keep_cut.slice(0, 2).map((p) => [p.keepLimit, p.cutLimit]), [[3, 3], [3, 5]]);
 });
-test('keepcut blind flow: caps, auto-fill, scoring + deep-cut bonus', () => {
+test('keepcut blind flow: no auto-fill, caps, scoring', () => {
   const p = D.keep_cut[1]; // keep 3 / cut 5
-  const st = kc.createState(p);
-  assert.equal(st.order.length, 8);
+  const st = kc.createState(p); assert.equal(st.order.length, 8);
   const want = kc.consensusKeepSet(p);
   for (let k = 0; k < 3; k++) assert.equal(kc.decide(p, st, 'keep').type, 'ok');
-  assert.ok(kc.isDone(st) && st.forced.length === 5 && kc.counts(st).cut === 5); // keep full → rest forced to cut
-  assert.equal(kc.validateSelection(p, st.picks).ok, true);
-  // perfect run: put consensus keeps in KEEP
+  assert.ok(!kc.isDone(st)); assert.equal(kc.counts(st).cut, 0); // nothing is auto-assigned
+  assert.equal(kc.decide(p, st, 'keep').type, 'full'); assert.equal(st.pos, 3);
+  for (let k = 0; k < 5; k++) assert.equal(kc.decide(p, st, 'cut').type, 'ok');
+  assert.ok(kc.isDone(st)); assert.equal(kc.validateSelection(p, st.picks).ok, true); assert.equal(kc.decide(p, st, 'cut').type, 'done');
   const perfect = Object.fromEntries(p.items.map((_, i) => [i, want.has(i) ? 'keep' : 'cut']));
-  const s = kc.scoreKeepCut(p, perfect);
-  assert.equal(s.aligned, 8); assert.equal(s.points, 100); assert.ok(s.win); assert.equal(s.tier, 'Main Event');
-  // swap one keep with a deep cut: loses alignment but earns bonus, still below perfect
-  const keeps = [...want]; const out = p.items.map((_, i) => i).find((i) => !want.has(i) && p.items[i].rarityBonus >= 30);
-  const swapped = { ...perfect, [keeps[0]]: 'cut', [out]: 'keep' };
-  const s2 = kc.scoreKeepCut(p, swapped);
-  assert.equal(s2.deepCuts, 1); assert.equal(s2.aligned, 6); assert.ok(s2.score < s.score && s2.score > 6 * 10);
+  const s1 = kc.scoreKeepCut(p, perfect);
+  assert.equal(s1.aligned, 8); assert.equal(s1.points, 100); assert.ok(s1.win); assert.equal(s1.tier, 'Main Event');
+  const out = p.items.map((_, i) => i).find((i) => !want.has(i));
+  const s2 = kc.scoreKeepCut(p, { ...perfect, [[...want][0]]: 'cut', [out]: 'keep' });
+  assert.equal(s2.aligned, 6); assert.equal(s2.score, 60); assert.equal(s2.points, 75); assert.ok(!('deepCuts' in s2));
   const full = kc.createState(p);
-  kc.decide(p, full, 'cut'); kc.decide(p, full, 'cut'); kc.decide(p, full, 'cut'); kc.decide(p, full, 'cut'); kc.decide(p, full, 'cut');
-  assert.equal(kc.decide(p, kc.createState(p), 'keep').type, 'ok');
-  assert.ok(kc.isDone(full)); assert.equal(kc.counts(full).keep, 3); // cut full → rest forced to keep
-  assert.equal([...kc.buildOutcome(p, { ...st, picks: perfect, order: st.order }).grid[0]].length, 8);
+  for (let k = 0; k < 5; k++) kc.decide(p, full, 'cut');
+  assert.equal(kc.decide(p, full, 'cut').type, 'full'); assert.ok(!kc.isDone(full));
+  for (let k = 0; k < 3; k++) kc.decide(p, full, 'keep');
+  assert.ok(kc.isDone(full)); assert.equal([...kc.buildOutcome(p, { ...st, picks: perfect }).grid[0]].length, 8);
+  assert.equal(kc.buildOutcome(p, { ...st, picks: perfect }).summary, '8/8 matched the room');
 });
 
 // ---------- Auction ----------
 test('auction data valid', () => {
+  const heads = D.auction_build.map((p) => p.header);
+  assert.deepEqual(heads, ['BUILD A SHOW', 'BUILD A FACTION', 'BUILD A WRESTLER']);
   for (const p of D.auction_build) {
-    assert.equal(p.pool.length, p.poolSize, p.id); assert.equal(p.budget, 20); assert.equal(p.slotsPerPlayer, 5);
-    assert.ok(p.pool.every((m) => m.idealSlot >= 0 && m.idealSlot <= 4 && m.aiMaxBid >= 0));
+    const n = p.roles.length;
+    assert.equal(p.pool.length, p.poolSize, p.id); assert.equal(p.budget, 20); assert.equal(au.slotCount(p), n);
+    assert.ok(p.pool.length >= n * 2, p.id);
+    assert.ok(p.pool.every((m) => m.idealSlot >= 0 && m.idealSlot < n && m.aiMaxBid >= 0 && m.rating > 0));
   }
+  assert.deepEqual(D.auction_build[0].roles.map((r) => r.name), ['Main Event', 'Opener', 'Midcard', 'Hardcore']);
+  assert.deepEqual(D.auction_build[1].roles.map((r) => r.name), ['Leader', '#2', 'Wildcard', 'Highflyer', 'Muscle']);
 });
 test('auction rules: sealed bids, cash, lock-out, $1 claims, passes', () => {
   const p = D.auction_build[0];
@@ -144,11 +155,19 @@ test('auction rules: sealed bids, cash, lock-out, $1 claims, passes', () => {
   const l = au.createState(p); l.money.rival = 0; l.i = 0; l.phase = 'claim';
   const item = au.currentItem(p, l);
   assert.equal(au.claim(p, l, false).to, 'rival'); // pass → goes to the $0 side
-  assert.equal(au.openCount(l, 'rival'), 4);
+  assert.equal(au.openCount(l, 'rival'), au.slotCount(p) - 1);
   const l2 = au.createState(p); l2.money.rival = 0; l2.phase = 'claim';
   assert.equal(au.claim(p, l2, true).type, 'claim'); assert.equal(l2.money.you, 19); assert.equal(l2.phase, 'place');
-  assert.ok(au.place(p, l2, 4)); assert.ok(l2.cards.you[4]);
+  assert.ok(au.place(p, l2, 3)); assert.ok(l2.cards.you[3]);
   assert.equal(au.cardScore([{ rating: 90, idealSlot: 0 }, { rating: 80, idealSlot: 3 }, null, null, null]).total, 90 + 10 + 80 + 0);
+  for (const q of D.auction_build) { // every board plays through to a full reveal in both columns
+    const g2 = au.createState(q); let k = 0;
+    while (g2.phase !== 'done' && k++ < 100) {
+      if (g2.phase === 'bid') au.resolveBid(q, g2, 3); else if (g2.phase === 'claim') au.claim(q, g2, true);
+      else au.place(q, g2, g2.cards.you.findIndex((c) => !c));
+    }
+    assert.equal(g2.phase, 'done', q.id); assert.ok(g2.cards.you.every(Boolean) && g2.cards.rival.every(Boolean));
+  }
   assert.ok(item);
 });
 
@@ -177,30 +196,25 @@ test('top5 flow: reveal order, attempts, points, clips', () => {
   const q = D.top5_countdown[1]; const s2 = t5.createState(); assert.equal(t5.submit(q, s2, 'not in list').type, 'unknown');
 });
 
-// ---------- Guess the Category ----------
-test('guess the category: calls drop into columns, unlock, win/lose, skip turn', () => {
-  const p = D.two_column_sort[0];
-  const st = tc.createState(p);
-  const idxOf = (name) => p.pool.findIndex((c) => c.name === name);
-  assert.equal(tc.call(p, st, 'rival', 0).type, 'invalid'); // not their turn
-  const punk = idxOf('CM Punk');
-  assert.equal(tc.call(p, st, 'you', punk).hit, true); assert.deepEqual(st.columns.B, [punk]); assert.equal(st.turn, 'rival');
-  assert.equal(tc.canGuess(p, st, 'you'), false); assert.equal(tc.guess(p, st, 'you', 'x').type, 'invalid');
-  st.turn = 'you'; assert.equal(tc.call(p, st, 'you', idxOf('Rey Mysterio')).hit, false);
-  st.turn = 'you'; tc.call(p, st, 'you', idxOf('Edge')); st.turn = 'you'; tc.call(p, st, 'you', idxOf('Bray Wyatt'));
-  assert.ok(tc.canGuess(p, st, 'you')); st.turn = 'you';
-  const wrong = tc.categoryOptions(p).find((c) => c !== p.playerBSecretCategory);
-  assert.equal(tc.guess(p, st, 'you', wrong).ok, false); assert.equal(st.skip.you, 1);
-  assert.equal(st.turn, 'rival'); // rival's turn; after it, you are skipped
-  st.turn = 'rival'; tc.call(p, st, 'rival', st.remaining[0]); assert.equal(st.turn, 'rival'); // you skip, rival goes again
-  st.turn = 'you';
-  const ev = tc.guess(p, st, 'you', p.playerBSecretCategory);
-  assert.ok(ev.ok && st.over && st.winner === 'you');
-  const o = tc.buildOutcome(p, st); assert.ok(o.win && o.points >= 60 && o.grid[0].startsWith('YOU ') && o.grid[0].endsWith('🎯'));
-  assert.ok(tc.categoryOptions(p).includes(p.playerBSecretCategory) && !tc.categoryOptions(p).includes(p.playerASecretCategory));
-  // AI plays itself to a finish deterministically
-  const a = tc.createState(p); let g = 0; while (!a.over && g++ < 40) { if (a.turn === 'you') tc.call(p, a, 'you', a.remaining[0]); else tc.aiMove(p, a); }
-  assert.ok(a.over);
+// ---------- Guess the Wrestler ----------
+test('guess the wrestler: stacked clues, AI pacing, points by hint', () => {
+  for (const p of D.two_column_sort) { assert.ok(p.clues.length >= 5 && p.answer); assert.ok(tc.aiSolveRound(p) >= 4 && tc.aiSolveRound(p) <= p.clues.length); }
+  const p = D.two_column_sort[0]; let st = tc.createState();
+  assert.equal(tc.visibleClues(p, st).length, 1);
+  assert.equal(tc.submit(p, st, 'Hulk Hogan').type, 'wrong'); assert.equal(st.round, 2); assert.equal(tc.visibleClues(p, st).length, 2);
+  assert.equal(tc.submit(p, st, 'hulk hogan').type, 'dupe');
+  assert.equal(tc.skip(p, st).type, 'next'); assert.equal(st.round, 3);
+  assert.equal(tc.submit(p, st, 'hhh').type, 'correct'); assert.equal(st.pts, 70); assert.equal(st.winner, 'you');
+  const o = tc.buildOutcome(p, st); assert.ok(o.win); assert.equal(o.points, 70);
+  assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(tc.pointsForRound), [100, 85, 70, 55, 40, 25, 10]);
+  // AI: wild early, never right before its solve round, right at it
+  for (const q of D.two_column_sort) { for (let r = 1; r < tc.aiSolveRound(q); r++) assert.equal(tc.aiGuess(q, r).correct, false); assert.equal(tc.aiGuess(q, tc.aiSolveRound(q)).correct, true); }
+  // Player guessing on the AI's solve round still wins (player goes first)
+  st = tc.createState(); while (st.round < tc.aiSolveRound(p)) tc.skip(p, st);
+  assert.equal(tc.submit(p, st, 'Triple H').type, 'correct');
+  // Skipping all the way: AI wins at its round
+  st = tc.createState(); let g = 0; while (!st.over && g++ < 20) tc.skip(p, st);
+  assert.equal(st.winner, 'ai'); assert.equal(tc.buildOutcome(p, st).win, false);
 });
 
 // ---------- Draft Grid ----------
@@ -215,7 +229,30 @@ test('draft grid: every cell solvable, elimination, scoring', () => {
   assert.equal(dg.guess(p, st, 1, 'Kane').type, 'dupe');
   assert.equal(st.guessesLeft, 7);
   assert.equal(dg.rarityPts(p.pool.find((e) => e.name === 'Brock Lesnar')), 90);
-  const o = dg.buildOutcome(p, st); assert.equal(o.grid.length, 3); assert.match(o.summary, /1\/9 cells · 2\/9 guesses/);
+  const o = dg.buildOutcome(p, st); assert.equal(o.grid.length, 4); assert.equal(o.grid[0], '🔴 Classic'); assert.match(o.summary, /1\/9 cells · 2\/9 guesses/);
+});
+
+test('grid: modes, auto-fill, choose, multi-fill, rarity %', () => {
+  const p = D.draft_grid[0];
+  const easy = dg.createState(p, 'easy'); assert.equal(easy.guessesLeft, Infinity);
+  const cl = dg.createState(p); assert.equal(cl.guessesLeft, 9);
+  for (let i = 0; i < 12; i++) dg.guess(p, easy, 0, 'Kane' + (i % 1 ? '' : '')); assert.ok(!easy.over); // unlimited never runs out
+  const st = dg.createState(p);
+  const e = p.pool.find((x) => x.name === 'Edge'); const fits = dg.openFits(p, st, e); assert.ok(fits.length > 1);
+  const r = dg.submit(p, st, 'edge'); assert.equal(r.type, 'choose'); assert.deepEqual(r.cells, fits); assert.equal(st.guessesLeft, 9); // nothing spent yet
+  const hit = dg.placePending(p, st, [fits[1]]); assert.equal(hit.type, 'hit'); assert.deepEqual(hit.cells, [fits[1]]); assert.equal(hit.pct, 41); assert.equal(st.guessesLeft, 8);
+  assert.equal(dg.submit(p, st, 'edge').type, 'dupe');
+  // a name fitting exactly one open cell fills automatically
+  const solo = dg.createState(p); for (let c = 0; c < 9; c++) if (c !== 4) solo.cells[c] = { idx: 0, pts: 1 };
+  const ev = dg.submit(p, solo, 'Randy Orton'); assert.ok(['hit', 'miss'].includes(ev.type));
+  // multiFill puzzles can fill several cells with one name (one guess)
+  const mp = { ...p, multiFill: true }; const m = dg.createState(mp);
+  const ed = dg.submit(mp, m, 'Edge'); assert.equal(ed.type, 'choose');
+  const mh = dg.placePending(mp, m, ed.cells.slice(0, 3)); assert.equal(mh.cells.length, 3); assert.equal(m.guessesLeft, 8);
+  // cell-aimed typing, giving up, easy scoring
+  const a = dg.createState(p, 'easy'); dg.guess(p, a, 0, 'John Cena'); dg.giveUp(a); assert.ok(a.over);
+  const o = dg.buildOutcome(p, a); assert.match(o.summary, /Easy/); assert.equal(o.win, false);
+  assert.equal(dg.EASY_FACTOR, 0.75);
 });
 
 // ---------- Score / Target ----------
@@ -231,106 +268,132 @@ test('score target: bust, stand, exact, best possible', () => {
   assert.equal(sc.buildOutcome(p, st).tier, 'Fell Short'); assert.equal(sc.bestTotal(p), 30);
 });
 
-// ---------- Tiered Quiz ----------
-test('tiered quiz: 10/30/60/85/100, bank vs risk', () => {
+// ---------- Deep Cuts ----------
+test('deep cuts: 7 questions, 25s, tier points, impact depth', () => {
   const p = D.tiered_quiz[0];
-  assert.deepEqual(p.tiers.map((t) => t.points), [10, 30, 60, 85, 100]); assert.equal(tq.maxScore(p), 285);
-  let st = tq.createState();
-  for (let i = 0; i < 3; i++) assert.equal(tq.answer(p, st, p.tiers[i].answer).type, 'right');
-  assert.ok(tq.bank(st)); assert.equal(tq.finalScore(st), 100);
-  let o = tq.buildOutcome(p, st); assert.equal(o.grid[0], '🟩🟩🟩⬜⬜ 🏦'); assert.ok(o.win); assert.equal(o.tier, 'Midcard');
-  st = tq.createState(); assert.equal(tq.bank(st), false); tq.answer(p, st, p.tiers[0].answer); tq.answer(p, st, 'wrong');
-  assert.equal(tq.finalScore(st), 0); assert.equal(tq.buildOutcome(p, st).win, false);
-  st = tq.createState(); p.tiers.forEach((t) => tq.answer(p, st, t.answer)); assert.ok(st.over);
-  o = tq.buildOutcome(p, st); assert.equal(o.points, 100); assert.equal(o.tier, 'Hall of Fame');
+  assert.equal(p.questions.length, 7); assert.equal(tq.timeLimit(p), 25); assert.equal(tq.maxScore(p), 700);
+  for (const q of p.questions) {
+    const tiers = new Set(q.answers.map((x) => tq.tierPoints(x.tier)));
+    assert.deepEqual([...tiers].sort((x, y) => x - y), [10, 30, 60, 85, 100], q.prompt);
+  }
+  const q = p.questions[0];
+  assert.equal(tq.scoreText(q, 'john cena').points, 10); assert.equal(tq.scoreText(q, 'Hacksaw Jim Duggan').points, 100);
+  assert.equal(tq.scoreText(q, 'Lex Lugar').points, 100); // one typo
+  assert.equal(tq.scoreText(q, 'Santa Claus').points, 0); assert.equal(tq.scoreText(q, '').tier, 'Missed');
+  const st = tq.createState();
+  assert.equal(tq.answer(p, st, 'Jim Duggan').points, 100); assert.equal(tq.timeout(p, st).points, 0);
+  assert.equal(tq.answer(p, st, 'Triple H').points, 10); assert.equal(st.k, 3);
+  while (!st.over) tq.timeout(p, st);
+  assert.equal(st.results.length, 7); assert.equal(tq.score(st), 110);
+  const o = tq.buildOutcome(p, st); assert.equal(o.max, 700); assert.equal(o.points, Math.round(110 / 7)); assert.equal(o.grid[0].length >= 7, true);
+  const depths = [0, 10, 30, 60, 85, 100].map(tq.impactDepth); assert.deepEqual(depths, [...depths].sort((x, y) => x - y)); assert.equal(depths[0], 0);
+  const all = tq.createState(); p.questions.forEach((x) => tq.answer(p, all, tq.rarest(x)[0])); assert.equal(tq.score(all), 700); assert.equal(tq.buildOutcome(p, all).points, 100);
 });
 
 // ---------- Higher or Lower ----------
-test('higher or lower: 20 matchups, winner stays, first miss recorded', () => {
-  const p = D.higher_lower[0];
-  assert.equal(p.contenders.length, 21);
+test('higher or lower: 20 matchups, winner stays on its side, first miss recorded', () => {
+  const p = D.higher_lower[0]; assert.equal(p.contenders.length, 21);
   const st = hl.createState(p); assert.equal(st.total, 20);
-  let guard = 0;
+  const seen = new Set(); let guard = 0;
   while (!st.over && guard++ < 30) {
-    const { champ, challenger } = hl.matchup(st);
-    const a = p.contenders[champ].value; const b = p.contenders[challenger].value;
-    const wrongOnNine = st.k === 8;
-    const best = b > a ? challenger : champ; const worst = best === champ ? challenger : champ;
-    const r = hl.pick(p, st, wrongOnNine && a !== b ? worst : best);
-    assert.equal(r.winner, b > a ? challenger : champ); assert.equal(st.champ, r.winner);
+    const { left, right } = hl.matchup(st); seen.add(left); seen.add(right);
+    const a = p.contenders[left].value; const b = p.contenders[right].value;
+    const wrongOnNine = st.k === 8 && a !== b;
+    const best = a >= b ? left : right; const worst = best === left ? right : left;
+    const r = hl.pick(p, st, wrongOnNine ? worst : best);
+    if (a !== b) assert.equal(r.winner, a > b ? left : right);
+    if (!st.over) {
+      if (r.winnerSide === 'left') { assert.equal(st.left, left); assert.notEqual(st.right, right); } else { assert.equal(st.right, right); assert.notEqual(st.left, left); }
+    }
   }
-  assert.equal(st.results.length, 20); assert.equal(st.firstMiss, 9);
+  assert.equal(seen.size, 21); assert.equal(st.results.length, 20); assert.equal(st.firstMiss, 9);
   const o = hl.buildOutcome(p, st);
   assert.equal(o.summary, '19/20 · Streak broke on #9'); assert.match(o.grid.join(''), /💥/); assert.equal(o.grid.length, 2);
   assert.equal(hl.pick(p, st, 0).type, 'over');
 });
 
 // ---------- The Ladder ----------
-test('ladder: fills exact ranks, aliases, wrong limit, give up', () => {
+test('ladder: exact ranks, aliases, modes, 1pt per slot + 5 bonus, give up / 5 wrong', () => {
   const p = D.the_ladder[0]; assert.equal(p.entries.length, 10);
   const st = ld.createState();
   const r = ld.guess(p, st, 'randy'); assert.equal(r.type, 'hit'); assert.equal(r.rank, 1);
   assert.equal(ld.guess(p, st, 'Randy Orton').type, 'dupe'); assert.equal(ld.guess(p, st, 'jbl').rank, 4);
   assert.equal(ld.guess(p, st, 'Hulk Hogan').type, 'wrong'); assert.equal(ld.guess(p, st, 'hulk hogan').type, 'dupe'); assert.equal(st.wrongs.length, 1);
-  for (const w of ['a1', 'b2', 'c3', 'd4']) ld.guess(p, st, w);
-  assert.ok(st.over); const o = ld.buildOutcome(p, st);
-  assert.equal(o.summary, '2/10 · 5 wrong'); assert.equal(o.grid[0], '🟩🟥🟥🟩🟥'); assert.equal(o.win, false);
+  for (const w of ['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'g7']) ld.guess(p, st, w);
+  assert.ok(!st.over, 'easy mode: misses never end the ladder'); assert.equal(st.wrongs.length, 8);
+  assert.equal(ld.scoreOf(p, st), 2); const o = ld.buildOutcome(p, st);
+  assert.match(o.summary, /^2\/15 pts · 2\/10 slots · Easy 8 misses/); assert.equal(o.grid[1], '🟩🟥🟥🟩🟥'); assert.equal(o.win, false); assert.equal(o.points, 13);
+  assert.ok(ld.giveUp(st)); assert.ok(st.over); assert.equal(ld.guess(p, st, 'x').type, 'over');
   const st2 = ld.createState(); p.entries.slice(0, 7).forEach((e) => ld.guess(p, st2, e.answer)); ld.giveUp(st2);
-  assert.ok(ld.buildOutcome(p, st2).win); assert.equal(ld.buildOutcome(p, st2).points, 70);
-  const st3 = ld.createState(); p.entries.forEach((e) => ld.guess(p, st3, e.answer)); assert.ok(st3.over); assert.equal(ld.buildOutcome(p, st3).tier, 'Perfect Ladder');
+  assert.ok(ld.buildOutcome(p, st2).win); assert.equal(ld.scoreOf(p, st2), 7); assert.equal(ld.buildOutcome(p, st2).points, 47);
+  // completion bonus
+  const full = ld.createState(); p.entries.forEach((e) => ld.guess(p, full, e.answer));
+  assert.ok(full.over); assert.equal(ld.scoreOf(p, full), 15); const fo = ld.buildOutcome(p, full); assert.equal(fo.points, 100); assert.equal(fo.tier, 'Perfect Ladder'); assert.equal(fo.max, 15);
+  // hard mode: 5 wrong ends it, no give up
+  const hd = ld.createState('hard'); assert.equal(ld.giveUp(hd), false); assert.ok(!hd.gaveUp);
+  ld.guess(p, hd, 'randy'); for (const w of ['q1', 'q2', 'q3', 'q4']) assert.equal(ld.guess(p, hd, w).type, 'wrong');
+  assert.ok(!hd.over); const last = ld.guess(p, hd, 'q5'); assert.ok(last.out && hd.over && hd.failed);
+  assert.match(ld.buildOutcome(p, hd).summary, /Hard 5\/5/); assert.equal(ld.buildOutcome(p, hd).grid[0], '🔴 Hard');
 });
 
 // ---------- Banker's Board ----------
-test("banker: 6 slots (4 men, 2 women), 12-card boards, banker offers, deal / no deal / swap", () => {
+test("banker: 4 weekly stages of 12 cards, calls after 4/3/2/1 flips, keep or swap", () => {
   const p = D.bankers_board[0]; const run = bb.createRun(p);
-  assert.equal(run.slots.length, 6); assert.deepEqual(run.slots.map((s) => s.gender), ['m', 'w', 'm', 'm', 'm', 'w']);
-  assert.deepEqual(bb.planRounds(12), [4, 4, 1, 1]); assert.deepEqual(bb.planRounds(11), [4, 3, 1, 1]);
+  assert.deepEqual(run.slots.map((s) => s.kind), ['single', 'single', 'duo', 'duo']);
+  assert.deepEqual(p.stages.map((s) => s.stageId), ['mens_singles', 'womens_singles', 'mens_duo', 'mixed_duo']);
+  assert.deepEqual(bb.planRounds(12), [4, 3, 2, 1]); assert.deepEqual(bb.planRounds(11), [3, 3, 2, 1]);
   const b = bb.startBoard(run); assert.equal(b.cards.length, 12);
-  assert.equal(bb.eliminate(b, 0), null); assert.ok(bb.hold(b, 0)); assert.equal(b.held, 0); assert.equal(bb.eliminate(b, 0), null);
-  let r; for (let i = 1; i <= 4; i++) r = bb.eliminate(b, i);
-  assert.equal(r.type, 'offer'); assert.ok(p.stages[0].bankerOffers.some((o) => o.id === r.offer.wrestler.id));
-  const rem = bb.remaining(b); const avg = Math.round(rem.reduce((a, i) => a + b.cards[i].weeklyFantasyPts, 0) / rem.length);
-  const gap = (o) => Math.abs(o.weeklyFantasyPts - avg);
-  assert.ok(p.stages[0].bankerOffers.every((o) => gap(r.offer.wrestler) <= gap(o)), 'closest offer to the rounded average');
-  assert.ok(bb.noDeal(b)); assert.equal(b.phase, 'elim'); assert.equal(b.left, 4);
-  let k = 0; for (let i = 5; k < 4; i++) { if (i !== 0) { r = bb.eliminate(b, i); k++; } }
-  assert.equal(r.type, 'offer'); bb.noDeal(b); assert.equal(b.left, 1);
+  assert.equal(bb.eliminate(b, 0), null); assert.ok(bb.hold(b, 0)); assert.equal(b.held, 0); assert.equal(b.left, 4); assert.equal(bb.eliminate(b, 0), null);
   const open = () => bb.remaining(b).filter((i) => i !== b.held)[0];
-  r = bb.eliminate(b, open()); assert.equal(r.type, 'offer'); bb.noDeal(b);
-  r = bb.eliminate(b, open()); assert.equal(r.type, 'final'); assert.equal(bb.remaining(b).length, 2);
+  let r; for (let i = 0; i < 4; i++) r = bb.eliminate(b, open());
+  assert.equal(r.type, 'offer'); assert.ok(p.stages[0].bankerOffers.some((o) => o.id === r.offer.wrestler.id));
+  const rem = bb.remaining(b); const avg = Math.round(rem.reduce((a, i) => a + b.cards[i].weeklyFantasyPts, 0) / rem.length); assert.equal(r.offer.avg, avg);
+  const gap = (w) => Math.abs(w.weeklyFantasyPts - avg);
+  assert.ok(p.stages[0].bankerOffers.every((o) => gap(r.offer.wrestler) <= gap(o)), 'closest offer to the rounded average');
+  assert.ok(bb.noDeal(b)); assert.equal(b.phase, 'elim'); assert.equal(b.left, 3);
+  for (let i = 0; i < 3; i++) r = bb.eliminate(b, open()); assert.equal(r.type, 'offer'); bb.noDeal(b); assert.equal(b.left, 2);
+  for (let i = 0; i < 2; i++) r = bb.eliminate(b, open()); assert.equal(r.type, 'offer'); bb.noDeal(b); assert.equal(b.left, 1);
+  r = bb.eliminate(b, open()); assert.equal(r.type, 'offer'); assert.equal(bb.remaining(b).length, 2, 'two cards left at the last call');
+  assert.equal(b.usedOffers.length, 4); assert.equal(new Set(b.usedOffers).size, 4);
+  bb.noDeal(b); assert.equal(b.phase, 'final');
   const other = open(); const w = bb.finalChoice(b, true); assert.equal(w.id, b.cards[other].id); assert.equal(b.dealt, false);
+  // accepting an early call ends the stage with the offered player/duo
   const run2 = bb.createRun(p); const b2 = bb.startBoard(run2); bb.hold(b2, 3); for (const i of [0, 1, 2, 4]) bb.eliminate(b2, i);
   assert.equal(bb.deal(b2).id, b2.offer.wrestler.id); assert.ok(b2.dealt);
+  // tiers
+  const t = b.cards.map((_, i) => bb.tierOf(b, i)); assert.equal(t.filter((x) => x === 'gold').length, 1); assert.equal(t.filter((x) => x === 'silver').length, 1); assert.equal(t.filter((x) => x === 'bronze').length, 1); assert.equal(t.filter((x) => x === 'base').length, 9);
 });
-test("banker: simulated runs never duplicate a wrestler and always fill 6 spots", () => {
+test("banker: duos carry members, no wrestler repeats across stages, roster of 4", () => {
   const p = D.bankers_board[0];
-  for (let seed = 1; seed <= 60; seed++) {
-    let x = seed * 2654435761 % 4294967296; const rnd = () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; };
-    const run = bb.createRun(p);
-    while (!run.done) {
-      const b = bb.startBoard(run); const owned = bb.ownedIds(run);
-      assert.ok(b.cards.every((c) => !owned.has(c.id)) && b.offers.every((c) => !owned.has(c.id)), 'owned wrestlers are removed');
-      bb.hold(b, Math.floor(rnd() * b.cards.length));
-      let guard = 0;
-      while (b.phase !== 'done' && guard++ < 50) {
-        if (b.phase === 'elim') { const c = bb.remaining(b).filter((i) => i !== b.held); bb.eliminate(b, c[Math.floor(rnd() * c.length)]); }
-        else if (b.phase === 'offer') { if (rnd() < 0.3) bb.deal(b); else bb.noDeal(b); }
-        else if (b.phase === 'final') bb.finalChoice(b, rnd() < 0.5);
+  for (const s of p.stages.filter((x) => x.kind === 'duo')) assert.ok(s.pool.length >= 12 && s.pool.every((d) => d.members.length === 2), s.stageId);
+  for (const s of p.stages) assert.ok(s.pool.length >= 12 && s.bankerOffers.length >= 5, s.stageId);
+  const seen = new Set();
+  for (let n = 0; n < 60; n++) {
+    const run = bb.createRun({ ...p, id: `sim${n}` }); let g = 0;
+    while (!run.done && g++ < 10) {
+      const b = bb.startBoard(run); assert.ok(b.cards.length >= 11, `stage ${run.idx} board size`);
+      bb.hold(b, n % b.cards.length);
+      let loops = 0; while (b.phase !== 'done' && loops++ < 40) {
+        if (b.phase === 'elim') { const i = bb.remaining(b).find((x) => x !== b.held); bb.eliminate(b, i); }
+        else if (b.phase === 'offer') { if (n % 3 === 0 && run.idx === 1) bb.deal(b); else bb.noDeal(b); }
+        else if (b.phase === 'final') bb.finalChoice(b, n % 2 === 0);
       }
-      assert.equal(b.phase, 'done'); bb.lockIn(run);
+      bb.lockIn(run);
     }
-    assert.equal(run.roster.length, 6); assert.equal(new Set(run.roster.map((w) => w.id)).size, 6);
-    const o = bb.buildOutcome(p, run); assert.ok(o.points >= 0 && o.points <= 100); assert.equal(o.grid[0].split(' ').length, 6);
-    assert.equal(o.score, run.roster.reduce((a, w) => a + w.weeklyFantasyPts, 0));
+    assert.equal(run.roster.length, 4);
+    const names = run.roster.flatMap((w) => bb.membersOf(w).map(norm)); assert.equal(new Set(names).size, names.length, `sim ${n} duplicates: ${names}`);
+    assert.ok(bb.buildOutcome(p, run).points >= 0); seen.add(run.roster.map((w) => w.id).join());
   }
-  assert.ok(bb.maxScore(p) > 100);
+  assert.ok(seen.size > 5);
+  const o = bb.buildOutcome(p, (() => { const r = bb.createRun(p); r.roster = [p.stages[0].pool[0], p.stages[1].pool[0], p.stages[2].pool[0], p.stages[3].pool[0]]; r.deals = [true, false, false, false]; return r; })());
+  assert.equal(o.max, bb.maxScore(p)); assert.match(o.grid[0], /^🏦/);
 });
 
 // ---------- Ring Golf ----------
 test('ring golf: scale divisor, +10 cap, uncapped option, 3/6/9 rounds', () => {
-  const p = D.ring_golf[0]; assert.equal(p.holes.length, 9); assert.equal(rg.capOf(p), 10);
-  const h3 = p.holes[2]; assert.equal(rg.penalty(p, h3, 1316), 0); assert.equal(rg.penalty(p, h3, 1416), 2); assert.equal(rg.penalty(p, h3, 0), 10);
-  assert.equal(rg.penalty({ ...p, maxPenaltyPerHole: undefined }, h3, 0), 26);
+  const p = D.ring_golf[0]; assert.equal(p.holes.length, 9); assert.equal(rg.capOf(p), null); assert.equal(rg.DEFAULT_HOLES, 5);
+  const h3 = p.holes[2]; assert.equal(rg.penalty(p, h3, 1316), 0); assert.equal(rg.penalty(p, h3, 1416), 2); assert.equal(rg.penalty(p, h3, 0), 26);
+  assert.equal(rg.penalty({ ...p, maxPenaltyPerHole: 10 }, h3, 0), 10);
   assert.equal(rg.penalty(p, p.holes[0], 17), 0); assert.equal(rg.penalty(p, p.holes[0], 20), 3);
   let st = rg.createState(p, 3); assert.equal(rg.play(p, st, '').type, 'invalid');
   rg.play(p, st, 17); rg.play(p, st, 21); const last = rg.play(p, st, 1316);
@@ -338,25 +401,33 @@ test('ring golf: scale divisor, +10 cap, uncapped option, 3/6/9 rounds', () => {
   let o = rg.buildOutcome(p, st); assert.equal(o.points, 100); assert.equal(o.tier, 'Perfect Round'); assert.equal(o.grid[0], '🎯🎯🎯');
   assert.equal(rg.play(p, st, 5).type, 'over');
   st = rg.createState(p, 9); p.holes.forEach(() => rg.play(p, st, 999999)); o = rg.buildOutcome(p, st);
-  assert.equal(rg.total(st), 90); assert.equal(o.points, 0); assert.equal(o.win, false);
+  assert.ok(rg.total(st) > 90); assert.equal(o.points, 0); assert.equal(o.win, false);
   st = rg.createState(p, 6); p.holes.slice(0, 6).forEach((hh) => rg.play(p, st, hh.target + 1)); assert.equal(rg.total(st), 5); assert.equal(rg.buildOutcome(p, st).points, 92); // hole 3 is scaled by 50, so +1 costs 0
+  const ai = rg.aiRound(p, 5); assert.deepEqual(ai, rg.aiRound(p, 5)); assert.equal(ai.guesses.length, 5);
+  st = rg.createState(p, 5); p.holes.slice(0, 5).forEach((hh, n) => rg.play(p, st, n === 1 ? hh.target + 3 : hh.target));
+  const d = rg.decodeDetail(p, rg.buildOutcome(p, st).detail); assert.equal(d.count, 5); assert.equal(d.total, st.strokes.reduce((a, b) => a + b, 0)); assert.equal(rg.decodeDetail(p, 'junk'), null); assert.equal(rg.decodeDetail(p, '4:1,2,3,4'), null);
+  assert.equal(decodeChallenge(encodeChallenge({ mode: 'golf', puzzleId: 'x', points: 50, detail: '5:1,2,3,4,5' })).detail, '5:1,2,3,4,5');
 });
 
 // ---------- Name That Theme ----------
-test('name that theme: tiers 3/3/3/1, answers, clips, scoring', () => {
-  const p = D.name_that_theme[0]; assert.equal(p.rounds.length, 10); assert.equal(p.countdownSeconds, 3);
-  assert.deepEqual(nt.tierCounts(p.rounds), { Easy: 3, Medium: 3, Hard: 3, Impossible: 1 });
-  assert.ok(p.rounds.every((r) => !r.audioUrl), 'no hosted audio in the repo');
-  assert.ok(nt.isCorrect(p.rounds[0], 'stone cold')); assert.ok(nt.isCorrect(p.rounds[0], 'Steve Austn')); assert.ok(nt.isCorrect(p.rounds[1], 'CENA'));
-  assert.ok(!nt.isCorrect(p.rounds[1], 'Edge')); assert.ok(!nt.isCorrect(p.rounds[1], ''));
-  assert.deepEqual(nt.assignClips(['clip10.mp3', 'clip2.mp3', 'clip1.mp3'], 4), ['clip1.mp3', 'clip2.mp3', 'clip10.mp3', null]);
-  const all = p.rounds.map(() => true); let o = nt.buildOutcome(p, all); assert.equal(o.points, 100); assert.equal(o.tier, 'Theme Song Legend');
-  assert.equal(o.grid[0], '🟩🟩🟩 🟩🟩🟩 🟩🟩🟩 🟩');
-  o = nt.buildOutcome(p, p.rounds.map((r) => r.tier === 'Impossible')); assert.equal(o.points, Math.round(500 / 23));
-  assert.equal(nt.buildOutcome(p, p.rounds.map(() => false)).points, 0);
+test('name that theme: 4 tiers, one song each, answers, scoring', () => {
+  const p = D.name_that_theme[0]; const tracks = D._shared.theme_tracks; assert.equal(p.countdownSeconds, 3); assert.ok(tracks.length >= 40 && D.name_that_theme.length >= 12); assert.ok(tracks.every((r) => !r.audioUrl && 'videoUrl' in r && 'startSec' in r));
+  const r = nt.dailyRounds(p, D._shared); assert.deepEqual(r.map((x) => x.tier), ['Easy', 'Medium', 'Hard', 'Extreme']); assert.deepEqual(r, nt.dailyRounds(p, D._shared));
+  for (const tier of ['Easy', 'Medium', 'Hard', 'Extreme']) assert.ok(tracks.filter((x) => x.tier === tier).length >= 8, tier);
+  assert.ok(nt.isCorrect(tracks[0], 'stone cold')); assert.ok(nt.isCorrect(tracks[0], 'Steve Austn')); assert.ok(nt.isCorrect(tracks[1], 'CENA'));
+  assert.ok(!nt.isCorrect(tracks[1], 'Edge')); assert.ok(!nt.isCorrect(tracks[1], ''));
+  let o = nt.buildOutcome(p, [true, true, true, true], r); assert.equal(o.points, 100); assert.equal(o.tier, 'Theme Song Legend'); assert.equal(o.grid[0], '🟩🟩🟩🟩');
+  o = nt.buildOutcome(p, [false, false, false, true], r); assert.equal(o.points, Math.round(500 / 11));
+  assert.equal(nt.buildOutcome(p, [false, false, false, false], r).points, 0);
+  const yt = nt.youtubeFor({ videoUrl: 'https://youtu.be/dQw4w9WgXcQ', startSec: 12 }); assert.deepEqual(yt, { id: 'dQw4w9WgXcQ', start: 12 });
+  assert.ok(nt.embedSrc(yt).includes('enablejsapi=1') && nt.embedSrc(yt).includes('start=12'));
+  assert.equal(nt.youtubeFor({ videoUrl: '' }), null); assert.equal(nt.youtubeFor({ videoUrl: 'http://youtu.be/dQw4w9WgXcQ' }), null);
 });
 
-// ---------- Challenge a Buddy + fact fixes ----------
+test('challenge: board-only link (no score yet)', () => {
+  const c = decodeChallenge(encodeChallenge({ mode: 'ladder', puzzleId: 'x1', points: null })); assert.deepEqual(c, { mode: 'ladder', puzzleId: 'x1', points: null });
+  assert.ok(challengeText({ modeTitle: 'Grid', points: null, url: 'u' }).includes('exact board'));
+});
 test('challenge links round-trip, compare, reject junk', () => {
   const c = { mode: 'banker', puzzleId: 'bb-week-001', points: 72 };
   assert.deepEqual(decodeChallenge(encodeChallenge(c)), c);
@@ -368,12 +439,79 @@ test('challenge links round-trip, compare, reject junk', () => {
 });
 test('fact fixes in the data', () => {
   const txt = JSON.stringify(D);
-  assert.ok(txt.includes('a record 666 days, until losing it at WrestleMania XL'));
-  assert.ok(txt.includes('to win his third WWF Championship'));
   assert.ok(!txt.includes('"name": "John Cena",\n          "value": 16'));
   const cena = [...D.score_target[0].pool, ...D.higher_lower[0].contenders].filter((e) => e.name === 'John Cena');
   assert.ok(cena.length >= 2 && cena.every((e) => e.value === 17));
   assert.equal(D.ring_golf[0].holes[0].target, 17);
+});
+
+// ---------- Layout, copy and portraits ----------
+test('manifest copy: names, blurbs, categories', () => {
+  const by = Object.fromEntries(manifest.modes.map((m) => [m.id, m]));
+  assert.equal(by.draftgrid.title, 'Grid'); assert.equal(by.tieredquiz.title, 'Deep Cuts'); assert.equal(by.twocolumn.title, 'Guess the Wrestler'); assert.equal(by.tieredquiz.blurb, 'Name the rarest answer in 25s. Deeper pulls score up to 100.'); assert.equal(by.ladder.title, 'Ladder Challenge');
+  assert.equal(by.keepcut.blurb, 'Blind picks, one card at a time. Keep or cut.'); assert.equal(by.keepcut.rules.length, 2);
+  assert.ok(!JSON.stringify(by.keepcut).match(/deep|fills up/i));
+  assert.equal(by.auction.blurb, 'Head-to-head $20 bidding war.'); assert.equal(by.scoretarget.blurb, "Don't go over, or you lose.");
+  assert.equal(by.twocolumn.blurb, 'Guess the wrestler in as few hints as possible. You vs. AI.');
+  assert.equal(by.higherlower.blurb, 'How many can you guess correctly?'); assert.equal(by.banker.blurb, 'Deal or No Deal. Beat the banker, build a roster.');
+  assert.equal(by.golf.blurb, 'Guess 5 numbers. Lowest total score wins.'); assert.equal(by.theme.blurb, '4 themes, Easy to Extreme. Hear 4 seconds, name the star.');
+  assert.equal(by.draftgrid.blurb, 'Can you complete the 3x3 grid? Rarer picks score more.'); assert.equal(by.top5.blurb, 'Shuffle #5–#1 reveals with #1 last and drop in clips.');
+  const cats = { draft: ['keepcut', 'auction', 'banker', 'twocolumn'], trivia: ['top5', 'tieredquiz', 'ladder', 'theme'], stat: ['draftgrid', 'scoretarget', 'higherlower', 'golf'] };
+  for (const [c, ids] of Object.entries(cats)) for (const id of ids) assert.equal(by[id].category, c, id);
+  assert.deepEqual(rg.HOLE_OPTIONS, [5, 9]);
+});
+test('portrait fallback + clip links', () => {
+  assert.equal(monogram('John Cena'), 'JC'); assert.equal(monogram('Edge'), 'E'); assert.equal(monogram('Stone Cold Steve Austin'), 'SA'); assert.equal(monogram(''), '?');
+  assert.ok(isImageUrl('https://x.com/a.png')); assert.ok(isImageUrl('img/cena.jpg')); assert.ok(!isImageUrl('')); assert.ok(!isImageUrl('javascript:alert(1)'));
+});
+
+
+// ---------- Round E: four new modes ----------
+test('banker fantasy box score: key, actual totals, banker lineup', () => {
+  assert.equal(bb.scoreBox({ appearances: 1, promos: 2, finishers: 1, wins: 1, titleDefenses: 1, titleWins: 0, losses: 1 }), 2 + 3 + 2 + 5 + 6 - 2);
+  assert.equal(bb.scoreBox({ titleWins: 1 }), 10); assert.equal(bb.SCORING_KEY.promo, 1.5);
+  const p = D.bankers_board[0];
+  for (const st of p.stages) for (const w of [...st.pool, ...st.bankerOffers]) {
+    assert.ok(w.box && Object.keys(w.box).every((s) => bb.SHOWS.includes(s)), w.name); assert.equal(bb.actualOf(w), w.actualPts, w.name);
+  }
+  const run = bb.createRun(p); p.stages.forEach((st) => run.roster.push({ ...st.pool[st.pool.length - 1], slot: st.label }));
+  const r = bb.slateResult(p, run.roster); assert.equal(r.banker.length, 4);
+  const mine = new Set(run.roster.flatMap((w) => bb.membersOf(w).map(norm))); const his = r.banker.flatMap((w) => bb.membersOf(w).map(norm));
+  assert.ok(his.every((m) => !mine.has(m)), 'no wrestler on both lineups'); assert.equal(new Set(his).size, his.length);
+  assert.equal(r.mine, run.roster.reduce((s, w) => s + bb.actualOf(w), 0));
+});
+test('portraits: auto lookup by name, own imageUrl wins, script helpers', () => {
+  setPortraits({ [norm('John Cena')]: 'https://upload.wikimedia.org/x/cena.jpg' });
+  assert.equal(imageFor('john cena', ''), 'https://upload.wikimedia.org/x/cena.jpg'); assert.equal(imageFor('John Cena', 'https://a.com/b.png'), 'https://a.com/b.png'); assert.equal(imageFor('Nobody', ''), ''); setPortraits({});
+  assert.ok(pop.ROSTER.length >= 200); assert.ok(new Set(pop.ROSTER.map((e) => pop.norm(e.name))).size >= 190);
+  const ok = pop.parsePageImages({ query: { normalized: [{ from: 'john cena', to: 'John Cena' }], redirects: [{ from: 'The Rock', to: 'Dwayne Johnson' }], pages: { 1: { title: 'John Cena', thumbnail: { source: 'https://upload.wikimedia.org/a.jpg' } }, 2: { title: 'Dwayne Johnson', thumbnail: { source: 'https://evil.example/b.jpg' } } } } }, ['john cena', 'The Rock']);
+  assert.deepEqual(ok, { 'john cena': 'https://upload.wikimedia.org/a.jpg' });
+  const rows = pop.parseSearch('abcdefghijk\tA\t100\tWWE\nabcdefghijl\tB\t50\tFan\nbad\tx\t1'); assert.equal(rows.length, 2); assert.equal(pop.pickBest(rows).id, 'abcdefghijk');
+  assert.equal(pop.pickBest([{ id: 'x', duration: 5000, channel: 'WWE' }]), null);
+});
+
+test('wwe scraper helpers parse links, brand, name, image', () => {
+  const html = '<meta property="og:image" content="https://www.wwe.com/f/styles/og_image/public/all/2025/a.jpg"><meta name="twitter:image" content="https://www.wwe.com/f/styles/wwe_large/public/all/2025/a.jpg"><img src="https://www.wwe.com/f/styles/wwe_show_logo_l/public/all/2024/09/Smackdown_LOGO--c8.png"><h1>Alexa Bliss</h1><a href="/superstars/aj-lee">x</a><a href="https://www.wwe.com/superstars/tozawa">y</a>';
+  assert.deepEqual(ws.profileLinks(html), ['aj-lee', 'tozawa']);
+  assert.equal(ws.brandOf(html), 'SmackDown'); assert.equal(ws.nameOf(html), 'Alexa Bliss');
+  const pi = ws.pickImage(html); assert.equal(pi.kind, 'share-photo'); assert.ok(pi.image.includes('wwe_large'));
+  assert.equal(ws.brandOf('<h1>Legend</h1>'), '');
+  const grid = '<a href="/superstars/angel" title="Angel"><picture><source srcset="/f/styles/wwe_1_1_m__composite/public/2026/a_PROFILE.png 320w, /f/styles/wwe_1_1_460__composite/public/2026/a_PROFILE.png 460w"><img src="/f/styles/wwe_1_1_m__composite/public/2026/a_PROFILE.png"></picture></a><a href="/superstars/angel">Angel</a><a href="/superstars/berto" title="Berto"><img src="/f/styles/wwe_1_1_460__composite/public/b_PROFILE.png"></a>';
+  const tiles = ws.parseTiles(grid); assert.equal(tiles.length, 2); assert.equal(tiles[0].name, 'Angel'); assert.equal(tiles[0].image, 'https://www.wwe.com/f/styles/wwe_1_1_m__composite/public/2026/a_PROFILE.png'); assert.equal(tiles[1].image, 'https://www.wwe.com/f/styles/wwe_1_1_m__composite/public/b_PROFILE.png');
+  const fl = ws.findFilters('<select><option value="All">ALL SUPERSTARS</option><option value="40001050">Raw</option><option value="10632704">Hall of Fame</option></select>');
+  assert.deepEqual(fl, { Raw: '40001050', 'Hall of Fame': '10632704' });
+  assert.deepEqual(ws.parseTiles(ws.gridOnly('<a href="/superstars/champ">C</a><div class="view view-current-superstar"><a href="/superstars/a" title="A"></a>')).map((x) => x.slug), ['a']);
+  assert.ok(ws.ajaxUrl('40001050', 2).includes('field_superstar_type_target_id=40001050&page=2')); assert.ok(!ws.ajaxUrl('', 1).includes('field_superstar'));
+  assert.ok(ws.htmlFromAjax(JSON.stringify({ 0: { command: 'settings' }, 1: { command: 'insert', data: '<a href="/superstars/x">X</a>' } })).includes('/superstars/x'));
+  assert.deepEqual(ws.brandsOf('<img src="x/wwe_show_logo_l/Smackdown_LOGO.png"><img src="x/wwe_show_logo_l/AAA_LOGO.png"><h1>A</h1>'), ['SmackDown', 'AAA']);
+});
+
+test('wwe image saver: local names, scope, map rewrite', () => {
+  assert.equal(wi.localName('Bron-Breakker'), 'img/portraits/bron-breakker.png'); assert.equal(wi.localName('a b/c'), 'img/portraits/a-b-c.png');
+  const people = [{ slug: 'a', name: 'A', image: 'https://x/a.png', groups: ['Current Superstars'], brands: [] }, { slug: 'b', name: 'B', image: 'https://x/b.png', groups: ['WWE Alumni'], brands: [] }, { slug: 'c', name: 'C', image: '', groups: ['Current Superstars'], brands: [] }];
+  assert.deepEqual(wi.wanted(people).map((p) => p.slug), ['a']); assert.deepEqual(wi.wanted(people, true).map((p) => p.slug), ['a', 'b']);
+  const r = wi.rewriteMap({ a: 'https://x/a.png', 'a alias': 'https://x/a.png', b: 'https://x/b.png' }, people, new Set(['a']));
+  assert.equal(r.changed, 2); assert.equal(r.map.a, 'img/portraits/a.png'); assert.equal(r.map.b, 'https://x/b.png');
 });
 
 console.log(`\n${n} tests passed`);

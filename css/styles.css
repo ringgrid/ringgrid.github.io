@@ -497,3 +497,86 @@ dialog::backdrop{background:#000a}
 .tr-hints{list-style:none;display:flex;flex-wrap:wrap;gap:.3rem;padding:0;margin:.3rem 0}
 .tr-hint{background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:99px;padding:.2rem .7rem;cursor:pointer}
 @media (max-width:600px){.tr-top{grid-template-columns:1fr}}
+
+/* v12: Banker's Board, big RingGrid cards (3 rows of 4) */
+.bb-layout{grid-template-columns:minmax(0,1fr) 320px;gap:1.2rem}
+.bb-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:.9rem;margin:.6rem 0;max-width:980px}
+.bb-card{min-height:0;aspect-ratio:4/5;position:relative;transition:transform .18s,filter .18s}
+.bb-inner,.bb-card{min-height:0}.bb-inner{height:100%}
+.bb-card:hover:not(:disabled),.bb-card:focus-visible:not(:disabled){transform:translateY(-7px) scale(1.035);filter:drop-shadow(0 10px 18px rgba(250,204,21,.35));z-index:2}
+.bb-card:active:not(:disabled){transform:translateY(-2px) scale(.99)}
+.bb-face{border-radius:14px;border:2px solid #3a3320}
+/* card back: RING on top, a lightning bolt cutting through the middle, GRID underneath */
+.bb-face.back{background:linear-gradient(160deg,#17171f 0%,#08080c 60%);border:2px solid var(--gold);display:grid;grid-template-rows:1fr auto 1fr;align-items:center;justify-items:center;gap:0;padding:.4rem .2rem;overflow:hidden;box-shadow:inset 0 0 22px rgba(250,204,21,.12)}
+.bb-face.back::before{content:"";position:absolute;inset:6px;border:1px solid rgba(250,204,21,.28);border-radius:9px;pointer-events:none}
+.bb-top,.bb-bot{font:italic 900 clamp(1.4rem,3.2vw,3rem)/1 var(--display);letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#fff3b0,#facc15 55%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 rgba(0,0,0,.6))}
+.bb-top{align-self:end;padding-bottom:.25rem}.bb-bot{align-self:start;padding-top:.25rem}
+.bb-bolt{width:112%;height:20px;background:linear-gradient(90deg,#facc15,#fff7c2,#facc15);clip-path:polygon(0 55%,14% 20%,26% 70%,40% 8%,52% 82%,64% 15%,76% 75%,88% 25%,100% 50%,88% 60%,76% 100%,64% 38%,52% 100%,40% 32%,26% 92%,14% 45%);color:transparent;font-size:0;filter:drop-shadow(0 0 8px rgba(250,204,21,.9));animation:bbzap 2.4s infinite}
+@keyframes bbzap{0%,86%,100%{opacity:1}90%{opacity:.35}94%{opacity:1}97%{opacity:.5}}
+.bb-no{position:absolute;right:10px;bottom:8px;font:italic 800 .95rem var(--display);color:#9a8a4a;border:1px solid #5a4d1c;border-radius:6px;padding:0 .35rem;background:#0b0b10}
+/* picked card: turns blue and bounces */
+.bb-card.held .bb-face{border-color:#38bdf8;box-shadow:0 0 0 2px #09090b,0 0 0 4px #38bdf8,0 0 26px rgba(56,189,248,.65)}
+.bb-card.held .bb-face.back{background:linear-gradient(160deg,#10243a 0%,#08121f 60%)}
+.bb-card.held .bb-face.back::before{border-color:rgba(56,189,248,.45)}
+.bb-card.held .bb-top,.bb-card.held .bb-bot{background:linear-gradient(180deg,#e0f7ff,#38bdf8 55%,#0369a1);-webkit-background-clip:text;background-clip:text}
+.bb-card.held .bb-bolt{background:linear-gradient(90deg,#38bdf8,#e0f7ff,#38bdf8);filter:drop-shadow(0 0 8px rgba(56,189,248,.95))}
+.bb-card.held{animation:bbbounce .6s}
+.bb-card.held .bb-mine{background:#38bdf8;color:#04121c;top:-12px;font-size:.7rem;padding:.15rem .6rem}
+@keyframes bbbounce{0%{transform:translateY(0) scale(1)}30%{transform:translateY(-16px) scale(1.07)}55%{transform:translateY(0) scale(.97)}75%{transform:translateY(-5px) scale(1.02)}100%{transform:translateY(0) scale(1)}}
+/* card front: points up top, big face, name underneath, medal colour on the edge */
+.bb-face.front{background:linear-gradient(180deg,#1b1d27,#0b0c12);display:grid;grid-template-rows:auto 1fr auto auto;justify-items:center;padding:.5rem .4rem .45rem;gap:.1rem;border-width:3px;border-color:#6366f1;overflow:hidden}
+.bb-face.front.gold{border-color:#facc15}.bb-face.front.silver{border-color:#cbd5e1}.bb-face.front.bronze{border-color:#d97706}
+.bb-pts{justify-self:start;font:italic 900 clamp(1.2rem,2.4vw,2.1rem)/1 var(--display);color:#fff}
+.bb-face.front.gold .bb-pts{color:#facc15}.bb-face.front.silver .bb-pts{color:#e2e8f0}.bb-face.front.bronze .bb-pts{color:#f59e0b}
+.bb-face.front .bb-badge{position:absolute;top:8px;right:8px}
+.bb-face.front .portrait.card{width:100%;height:100%;min-height:0;border:0;border-radius:8px;background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.07),transparent 70%);position:relative}
+.portrait.card img{object-fit:contain;object-position:center bottom}.portrait.card .mono{font-size:2.4rem}
+.bb-face.front strong{font-size:clamp(.8rem,1.3vw,1.05rem);text-align:center;line-height:1.1}.bb-face.front small{color:var(--muted);font-size:.7rem}
+.bb-card.held .bb-face.front{border-color:#38bdf8;box-shadow:0 0 0 2px #09090b,0 0 0 4px #38bdf8,0 0 22px rgba(56,189,248,.6)}
+.bb-card.out .bb-face{opacity:.8}
+/* players remaining: only the top 3 get a medal line, the rest share one colour */
+.bb-side{padding:.8rem 1rem}.bb-side h4{letter-spacing:.14em}
+.bb-check li{border-left:4px solid #6366f1;background:rgba(99,102,241,.08);padding:.3rem .5rem;font-size:.95rem}
+.bb-check li.gold{border-left-color:#facc15;background:rgba(250,204,21,.1)}.bb-check li.silver{border-left-color:#cbd5e1;background:rgba(203,213,225,.08)}.bb-check li.bronze{border-left-color:#d97706;background:rgba(217,119,6,.1)}
+.bb-check li b{font:italic 800 1rem var(--display)}
+.bb-check li.out{opacity:.4;text-decoration:line-through}
+/* the Banker's call */
+.bb-phone{display:inline-block;animation:bbring .5s infinite}
+@keyframes bbring{0%,100%{transform:rotate(0)}20%{transform:rotate(-18deg)}40%{transform:rotate(16deg)}60%{transform:rotate(-12deg)}80%{transform:rotate(8deg)}}
+.bb-offer.call{border-color:#facc15;background:radial-gradient(circle at 50% 0,#2a2306,#12101c 70%);box-shadow:0 0 30px rgba(250,204,21,.25)}
+.bb-offer.call .gold{font:italic 900 1.5rem var(--display);animation:popin .5s}
+@media(max-width:900px){.bb-layout{grid-template-columns:1fr}.bb-grid{max-width:none}}
+@media(max-width:520px){.bb-grid{gap:.45rem}.bb-top,.bb-bot{font-size:1.2rem}.bb-bolt{height:14px}}
+@media(prefers-reduced-motion:reduce){.bb-card.held,.bb-bolt,.bb-phone{animation:none}}
+
+
+/* v14: simple black and yellow cards. Picked card inverts to yellow with a black bolt. Colour bands sit behind the faces. */
+.bb-face.back{background:#0b0b10;border:2px solid #facc15;box-shadow:none}
+.bb-face.back::before{content:"";position:absolute;inset:6px;border:1px solid rgba(250,204,21,.3);border-radius:9px;background:none;pointer-events:none}
+.bb-face.back::after{display:none}
+.bb-top,.bb-bot{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#facc15;filter:none;text-shadow:0 3px 0 #000}
+.bb-bolt{width:70%;height:66px;background:#facc15;clip-path:polygon(94% 52%,40% 6%,40% 40%,6% 34%,60% 94%,60% 60%);filter:drop-shadow(0 0 8px rgba(250,204,21,.85));animation:bbzap 2.4s infinite}
+.bb-no{background:#0b0b10;border:1px solid #6b5a1a;color:#a89443}
+.bb-card.held .bb-face.back{background:#facc15;border-color:#fff3b0;box-shadow:0 0 0 2px #09090b,0 0 0 4px #facc15,0 0 28px rgba(250,204,21,.75)}
+.bb-card.held .bb-face.back::before{border-color:rgba(0,0,0,.35)}
+.bb-card.held .bb-top,.bb-card.held .bb-bot{color:#0b0b10;background:none;-webkit-background-clip:border-box;background-clip:border-box;text-shadow:none}
+.bb-card.held .bb-bolt{background:#0b0b10;filter:none}
+.bb-card.held .bb-no{background:#0b0b10;border-color:#0b0b10;color:#facc15}
+.bb-card.held .bb-mine{background:#facc15;color:#0b0b10}
+.bb-card.held .bb-face.front{border-color:#facc15;box-shadow:0 0 0 2px #09090b,0 0 0 4px #facc15,0 0 22px rgba(250,204,21,.6)}
+/* front: coloured band behind the face. gold / silver / bronze for the top 3, red for everyone else */
+.bb-face.front{--band:#e24b4a;border-color:var(--band)}
+.bb-face.front.gold{--band:#facc15}.bb-face.front.silver{--band:#cbd5e1}.bb-face.front.bronze{--band:#d97706}
+.bb-face.front .portrait.card{background:none;overflow:visible}
+.bb-face.front .portrait.card img{z-index:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6))}.bb-face.front .portrait.card .mono{position:relative;z-index:1}
+.bb-face.front .bb-pts{color:var(--band)}
+/* players remaining: same rule, red instead of purple */
+.bb-check li{border-left-color:#e24b4a;background:rgba(226,75,74,.08)}
+.bb-check li.gold{border-left-color:#facc15;background:rgba(250,204,21,.1)}.bb-check li.silver{border-left-color:#cbd5e1;background:rgba(203,213,225,.08)}.bb-check li.bronze{border-left-color:#d97706;background:rgba(217,119,6,.1)}
+.portrait.has-img .mono{display:none}
+
+/* v15: diagonal slash behind the face, in the card's medal colour */
+.bb-face.front::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(118deg,transparent 30%,var(--band) 30% 32%,transparent 32% 37%,var(--band) 37% 62%,transparent 62% 67%,var(--band) 67% 69%,transparent 69%);opacity:.6}
+.bb-face.front>*:not(.bb-badge){position:relative;z-index:1}
+.bb-face.front .portrait.card{background:none}
+.bb-face.front strong,.bb-face.front small,.bb-pts{text-shadow:0 2px 4px #000,0 0 6px #000}

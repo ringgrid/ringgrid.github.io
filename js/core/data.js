@@ -53,6 +53,5 @@ export function selectorOptions(pf, today, epoch) {
   for (const d of archiveDays(today, epoch)) {
     out.push({ group: 'Archive', value: `d:${d}`, text: `${formatDay(d)} · Daily #${puzzleNumber(d, epoch)}` });
   }
-  for (const p of pf.puzzles || []) out.push({ group: 'Library (free play)', value: `p:${p.id}`, text: p.title });
   return out;
 }

@@ -100,24 +100,6 @@ Order of stages: men's singles, women's singles, men's tag / duo, mixed tag / du
 ## name_that_theme (Name That Theme)
 `{id, date?, title, countdownSeconds, clipSeconds (3-5), tracksRef:"theme_tracks"}`; the song bank lives once in `_shared.theme_tracks` (a puzzle may also hold its own `tracks`). Track: `{tier: Easy|Medium|Hard|Extreme, answer, aliases?, themeTitle, lyricOrClue, imageUrl, videoUrl, startSec}`. The daily picks one track per tier (seeded by puzzle id), so add 2+ tracks per tier for variety. `videoUrl` is a YouTube link (https youtu.be / youtube.com); `startSec` is where the clip starts; optional `ytQuery` overrides the search text used by `scripts/populate_data.mjs`. Leave `videoUrl` empty and the round falls back to the text clue. Playback begins from the player's click. Weights: Easy 1, Medium 2, Hard 3, Extreme 5. Use short plain hints, not quoted lyrics.
 
-## split_face (Split-Face)
-`{id, date, title, top, middle, bottom}`. Each layer: `{answer, aliases?, imageUrl, clue}`. The face is three strips: top (hair, forehead, bandana, mask top), middle (eyes, nose bridge, face paint), bottom (mouth, beard, chin, jaw). With an `imageUrl` the strip is a crop of that photo (top third, middle third, bottom third, so use a head-on portrait); with no image (or a failed load) a styled badge shows `clue` instead. Score = 1 per right layer + 2 Clean Sweep = 5 max.
-
-## path_to_belt (Path to the Belt)
-`{id, date?, title, start, target, par, graphRef:"path_graph"}` (or an inline `graph`). The shared graph lives once in `_shared.path_graph`: `{nodes[], edges[]}`. Node: `{id, name, aliases?, imageUrl}`. Edge: `[idA, idB, "exact connection shown on the bridge"]` (links work both ways). `par` must be at least the shortest path (tests check it); use shortest + 2 or more to make Eagle possible. Every typed guess is a stroke, and a guess with no edge from the chain's end is a missed link (5 ends the run). Rating = strokes vs par: Eagle (-2 or better), Birdie, Par, Bogey, Double Bogey+. Only add links you can source.
-
-## rumble_sweep (Rumble Sweep)
-`{id, date, title, year, cols:5, rows:6, mines:[4 entry numbers], source, entrants:[{n, name, imageUrl}]}`. `entrants` holds all 30 in entry order; `mines` are the Final Four entry numbers. Pods fill row by row. Radar = mines among the 8 neighbors. 3 strikes ends the run; clearing every safe pod wins. Current data: Royal Rumble 2024 men's (source link in the puzzle).
-
-## beat_the_clock (Beat the Clock)
-`{id, date, title, seconds:60, penalty:5, prompts:[{prompt, answers:[{name, aliases?}]}]}`. Always 5 prompts. Any listed answer counts (aliases and one-typo matching apply); an answer can be used once per prompt. A wrong guess costs `penalty` seconds. A win scores 60-100 by seconds left (`detail` = milliseconds left, the tiebreak).
-
-## heat_meter (Heat Meter)
-`{id, date?, title, scene?, superstar:{name, alignment:"heel"|"face", era:"classic"|"attitude"|"ruthless"|"modern", eraLabel, imageUrl}, start, sweet:[lo, hi], turns:[4 x [3 archetype ids]]}`. A move's heat change = the archetype's base for the alignment + the era modifier (both in `js/games/heatmeter.js`). Heat is clamped to -100..+100; reaching +100 is a DQ. Win = Turn 4 heat inside `sweet` (12 wide). Tests require at least 2 winning pick sequences per puzzle.
-
-## contract_negotiations (Contract Negotiations)
-`{id, date?, title, cap:15, minutes:20, targetStars, pool:[10 x {id, name, cost 1-6, minutes 4-12, stars 2.5-5, imageUrl}]}`. Book exactly 4 wrestlers with total cost <= cap, total minutes == `minutes`, total stars >= `targetStars`. Tests require at least 3 valid cards per pool. Cost, minutes and stars are game values, not real contract figures.
-
 ## data/portraits.json
 `{_meta, map:{normalizedName: "https://upload.wikimedia.org/..."}}`. Built by `node scripts/populate_data.mjs portraits` (Wikipedia MediaWiki pageimages, free-licensed images only). Any item with no `imageUrl` looks its name (or alias) up here; an `imageUrl` on the item always wins. Missing file or name = monogram.
 
@@ -137,8 +119,3 @@ Every board calls `ctx.complete({ win, points /*0-100 RingPoints*/, score, max, 
 RingPoints are each board's 0 to 100 score. RingRating is the average of today's finished Dailies. Percentiles are **estimates** from a fixed curve (50 pts is the median), since there is no server. Swap `js/core/rating.js` for real data later if you add a free backend.
 
 
-## tag_rope (Tag Rope: Hot Tag Relay)
-Shared graph at `_shared.tag_graph`: `nodes [{id,name,aliases[],imageUrl}]`, `edges [[idA,idB,"team or title reign label"]]` (undirected, one per verified pairing).
-Puzzle: `{id, date?, title, start:<node id>, goalLinks:5-7, graphRef:"tag_graph"}`. Win by chaining `goalLinks` real partners (no repeats) before Stamina hits 0.
-Stamina drains 0.5%/s after Start; a real wrestler who is not a partner costs 15%. Points = 0.6 x stamina + 40 x average rarity (+5 with hints off), max 100.
-Rarity = fewer known pairings = rarer. **Pairs come from author knowledge and are NOT source-checked. Review `edges` before relying on them.** Add pairs by appending to `edges`; every puzzle start needs a simple path of `goalLinks` links (the test checks this).

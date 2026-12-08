@@ -42,11 +42,11 @@ export function startBoard(run) {
 export const remaining = (b) => b.cards.map((c, i) => i).filter((i) => !b.out.has(i));
 export const pts = (w) => w.weeklyFantasyPts;
 
-// Gold = top third of the board, silver = middle, bronze = value picks (by projected points).
+// Only the top three cards on the board get a medal: gold, silver, bronze (by projected points). Everyone else is 'base'.
 export function tierOf(b, i) {
   const order = b.cards.map((_, k) => k).sort((x, y) => pts(b.cards[y]) - pts(b.cards[x]));
-  const rank = order.indexOf(i); const third = Math.ceil(b.cards.length / 3);
-  return rank < third ? 'gold' : rank < third * 2 ? 'silver' : 'bronze';
+  const rank = order.indexOf(i);
+  return rank === 0 ? 'gold' : rank === 1 ? 'silver' : rank === 2 ? 'bronze' : 'base';
 }
 
 export function hold(b, i) {
@@ -190,8 +190,10 @@ export default {
       const lo = Math.min(...b.cards.map(pts)); const hi = Math.max(...b.cards.map(pts));
       const cards = b.cards.map((w, i) => {
         const tier = tierOf(b, i);
-        const back = h('div', { class: 'bb-face back' }, h('small', null, 'RINGGRID'), h('span', { class: 'bb-no' }, String(i + 1)), h('small', { class: 'bb-range' }, `${lo}–${hi} PTS`));
-        const front = h('div', { class: `bb-face front ${tier}` }, h('span', { class: `bb-badge ${tier}` }, tier.toUpperCase()), portrait({ name: membersOf(w)[0], imageUrl: w.imageUrl }, 'mini'), h('strong', null, w.name), h('small', null, w.brand || ''), h('span', { class: 'rating' }, `${pts(w)} pts`));
+        const back = h('div', { class: 'bb-face back' }, h('span', { class: 'bb-top' }, 'RING'), h('span', { class: 'bb-bolt', 'aria-hidden': 'true' }), h('span', { class: 'bb-bot' }, 'GRID'), h('span', { class: 'bb-no' }, String(i + 1)));
+        const front = h('div', { class: `bb-face front ${tier}` }, h('span', { class: 'bb-pts' }, String(pts(w))),
+          tier !== 'base' ? h('span', { class: `bb-badge ${tier}` }, tier.toUpperCase()) : null,
+          portrait({ name: membersOf(w)[0], imageUrl: w.imageUrl, eager: true }, 'card'), h('strong', null, w.name), h('small', null, w.brand || ''));
         const btn = h('button', { type: 'button', class: 'bb-card', 'aria-label': `Card ${i + 1}` }, h('div', { class: 'bb-inner' }, back, front), h('span', { class: 'bb-mine' }, 'YOUR PICK'));
         btn.addEventListener('click', () => onCard(i));
         return btn;
@@ -201,7 +203,7 @@ export default {
       const panel = h('div', { class: 'bb-panel' });
       area.replaceChildren(h('h3', { class: 'bb-title' }, b.slot.label),
         h('div', { class: 'bb-layout' }, h('div', { class: 'bb-grid' }, cards),
-          h('aside', { class: 'bb-side' }, h('h4', null, 'REMAINING OPTIONS'), h('ul', { class: 'bb-check' }, items))),
+          h('aside', { class: 'bb-side' }, h('h4', null, 'PLAYERS REMAINING'), h('ul', { class: 'bb-check' }, items))),
         panel);
       view = { b, cards, items, sorted, panel };
     }
@@ -233,7 +235,7 @@ export default {
         panel.replaceChildren(h('p', { class: 'prompt' }, `Flip ${b.left} more card${b.left === 1 ? '' : 's'}.`));
       } else if (b.phase === 'offer') {
         const o = b.offer.wrestler;
-        panel.replaceChildren(h('div', { class: 'bb-offer call' }, h('h4', null, '📞 THE BANKER CALLS'),
+        panel.replaceChildren(h('div', { class: 'bb-offer call' }, h('h4', null, h('span', { class: 'bb-phone' }, '📞'), ' THE BANKER CALLS'),
           h('p', { class: 'prompt' }, `${o.name}${o.brand ? ` · ${o.brand}` : ''}`), h('p', { class: 'gold' }, `${pts(o)} projected pts (average of the options left: ${b.offer.avg})`),
           h('div', { class: 'actions' },
             h('button', { type: 'button', class: 'btn primary big', onClick: () => { deal(b); msg.textContent = ''; paint(); } }, '✅ Accept Offer'),
