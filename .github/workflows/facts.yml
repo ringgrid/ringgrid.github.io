@@ -1,0 +1,40 @@
+# Pulls the wrestling facts on GitHub's computers, so nothing has to run on your PC.
+# Start it: GitHub -> Actions tab -> "Pull wrestling facts" -> Run workflow. It also runs by itself every Monday and tops up new events and champions.
+# It saves the result into build/ in the repo (build-only, the site never loads it). Safe to run again: finished work is kept and only new things are added.
+name: Pull wrestling facts
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: 'all, people, infobox, titles or events'
+        default: 'all'
+      limit:
+        description: 'Test with only a few (leave empty for everything)'
+        default: ''
+  schedule:
+    - cron: '17 6 * * 1'
+permissions:
+  contents: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pull facts
+        run: |
+          ARGS="${{ github.event.inputs.stage || 'all' }}"
+          if [ "${{ github.event_name }}" = "schedule" ]; then ARGS="$ARGS --refresh"; fi
+          if [ -n "${{ github.event.inputs.limit }}" ]; then ARGS="$ARGS --limit ${{ github.event.inputs.limit }}"; fi
+          node scripts/facts_pull.mjs $ARGS
+      - name: Build the clean tables
+        run: node scripts/build_db.mjs
+      - name: Save results to the repo
+        run: |
+          git config user.name "ringgrid-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add build
+          git diff --cached --quiet || (git commit -m "Update wrestling facts" && git push)
