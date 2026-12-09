@@ -1,0 +1,81 @@
+{
+ "wrestlers": [
+  {
+   "name": "Cody Rhodes",
+   "wikipedia": "Cody Rhodes",
+   "qid": "Q299222",
+   "description": "American professional wrestler (born 1985)",
+   "born": "1985-06-30",
+   "birthPlace": "Charlotte",
+   "country": "United States",
+   "heightCm": 185,
+   "debutYear": 2006,
+   "languages": 41,
+   "views2025": 2283652,
+   "source": "https://en.wikipedia.org/wiki/Cody_Rhodes"
+  },
+  {
+   "name": "Rhea Ripley",
+   "wikipedia": "Rhea Ripley",
+   "qid": "Q56259738",
+   "description": "Australian professional wrestler (born 1996)",
+   "born": "1996-10-11",
+   "birthPlace": "Adelaide",
+   "country": "Australia",
+   "heightCm": 173,
+   "debutYear": null,
+   "languages": 30,
+   "views2025": 1930523,
+   "source": "https://en.wikipedia.org/wiki/Rhea_Ripley"
+  },
+  {
+   "name": "Bret Hart",
+   "wikipedia": "Hart wrestling family",
+   "qid": "Q1190036",
+   "description": "Canadian wrestling family",
+   "born": null,
+   "birthPlace": null,
+   "country": null,
+   "heightCm": null,
+   "debutYear": null,
+   "languages": 12,
+   "views2025": 200137,
+   "source": "https://en.wikipedia.org/wiki/Hart_wrestling_family"
+  },
+  {
+   "name": "Roman Reigns",
+   "wikipedia": "Roman Reigns",
+   "qid": "Q275971",
+   "description": "American professional wrestler and actor (born 1985)",
+   "born": "1985-05-25",
+   "birthPlace": "Pensacola",
+   "country": "United States",
+   "heightCm": 193,
+   "debutYear": 2010,
+   "languages": 58,
+   "views2025": 2350536,
+   "source": "https://en.wikipedia.org/wiki/Roman_Reigns"
+  },
+  {
+   "name": "Jey Uso",
+   "wikipedia": "Jey Uso",
+   "qid": "Q2500320",
+   "description": "American professional wrestler (born 1985)",
+   "born": "1985-08-22",
+   "birthPlace": "San Francisco",
+   "country": "United States",
+   "heightCm": 188,
+   "debutYear": 2007,
+   "languages": 23,
+   "views2025": 1565839,
+   "source": "https://en.wikipedia.org/wiki/Jey_Uso"
+  }
+ ],
+ "event": {
+  "event": "WrestleMania 40",
+  "source": "https://en.wikipedia.org/wiki/WrestleMania_40",
+  "matchCount": 0,
+  "mainEvent": null,
+  "matches": []
+ }
+}

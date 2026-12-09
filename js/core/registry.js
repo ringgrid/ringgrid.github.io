@@ -3,7 +3,7 @@
 export const GAME_MODULES = {
   keepcut: () => import('../games/keepcut.js'),
   auction: () => import('../games/auction.js'),
-  top5: () => import('../games/top5.js'),
+  whothat: () => import('../games/whothat.js'),
   twocolumn: () => import('../games/twocolumn.js'),
   draftgrid: () => import('../games/draftgrid.js'),
   scoretarget: () => import('../games/scoretarget.js'),

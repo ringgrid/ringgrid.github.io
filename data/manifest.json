@@ -34,18 +34,18 @@
    "category": "draft"
   },
   {
-   "id": "top5",
-   "dataKey": "top5_countdown",
-   "title": "Top 5 Countdown",
-   "icon": "🔟",
+   "id": "whothat",
+   "dataKey": "who_that",
+   "title": "Who's That Wrestler?",
+   "icon": "🕵️",
    "status": "live",
-   "blurb": "Shuffle #5–#1 reveals with #1 last and drop in clips.",
+   "blurb": "A black silhouette lights up one body part per wrong guess.",
    "rules": [
-    "Slots are revealed in a custom order, with #1 last.",
-    "You get 2 attempts per slot: 20 points first try, 10 second.",
-    "#1 is worth double.",
-    "Clips play on slots that have a video link.",
-    "Built for creators: add a clip URL (YouTube or mp4) to any reveal, then record it in Clip Colony."
+    "Five mystery wrestlers a day, from easy to hard.",
+    "The picture starts as a pure black silhouette. Every wrong guess lights up one more body part.",
+    "You get 6 guesses. Points shrink with each one: 20, 16, 12, 8, 5, 3. Miss all six and the wrestler is revealed.",
+    "A brand hint appears after guess 3.",
+    "Typos of one letter are forgiven; a last name alone works for most."
    ],
    "category": "trivia"
   },
@@ -82,10 +82,10 @@
   {
    "id": "scoretarget",
    "dataKey": "score_target",
-   "title": "Score / Target",
+   "title": "Target Snipe",
    "icon": "🎯",
    "status": "live",
-   "blurb": "Don't go over, or you lose.",
+   "blurb": "Hit the target stat without going over, or you bust.",
    "rules": [
     "Each wrestler hides a stat until you pick him.",
     "Draft up to the slot limit to reach the target.",

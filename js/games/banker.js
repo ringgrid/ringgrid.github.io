@@ -40,6 +40,7 @@ export function startBoard(run) {
 }
 
 export const remaining = (b) => b.cards.map((c, i) => i).filter((i) => !b.out.has(i));
+export const r1 = (x) => Math.round(x * 10) / 10;
 export const pts = (w) => w.weeklyFantasyPts;
 
 // Only the top three cards on the board get a medal: gold, silver, bronze (by projected points). Everyone else is 'base'.
@@ -58,7 +59,7 @@ export function hold(b, i) {
 // The Banker's call: the unused offer closest to the rounded average of the cards still in play.
 export function makeOffer(b) {
   const rem = remaining(b);
-  const avg = Math.round(rem.reduce((s, i) => s + pts(b.cards[i]), 0) / rem.length);
+  const avg = r1(rem.reduce((s, i) => s + pts(b.cards[i]), 0) / rem.length);
   let best = null;
   for (const o of b.offers) {
     if (b.usedOffers.includes(o.id)) continue;
@@ -113,10 +114,10 @@ export function lockIn(run) {
   return run.done;
 }
 
-export const maxScore = (p) => p.stages.reduce((s, st) => s + Math.max(...st.pool.map(pts)), 0);
+export const maxScore = (p) => r1(p.stages.reduce((s, st) => s + Math.max(...st.pool.map(pts)), 0));
 
 export function buildOutcome(p, run) {
-  const score = run.roster.reduce((s, w) => s + pts(w), 0);
+  const score = r1(run.roster.reduce((s, w) => s + pts(w), 0));
   const max = maxScore(p);
   const points = clamp(Math.round((100 * score) / max), 0, 100);
   const em = (w) => (pts(w) >= 24 ? '🟨' : pts(w) >= 14 ? '⬜' : '🟫');
@@ -146,13 +147,57 @@ export function bankerLineup(p, roster) {
   }
   return out;
 }
+// The best the week could have been: the top actual score in every stage, nobody used twice (small exhaustive search).
+export function perfectLineup(p) {
+  const cands = p.stages.map((st) => [...st.pool, ...(st.bankerOffers || [])].map((w) => ({ ...w, slot: st.label })));
+  let best = { total: -Infinity, picks: [] };
+  const go = (i, taken, total, picks) => {
+    if (i === cands.length) { if (total > best.total) best = { total, picks }; return; }
+    for (const w of cands[i]) { const m = membersOf(w).map(norm); if (m.some((x) => taken.has(x))) continue; go(i + 1, new Set([...taken, ...m]), total + actualOf(w), [...picks, w]); }
+  };
+  go(0, new Set(), 0, []);
+  return { picks: best.picks, total: Math.round(best.total * 10) / 10 };
+}
 export function slateResult(p, roster) {
   const banker = bankerLineup(p, roster);
   const mine = roster.reduce((s, w) => s + actualOf(w), 0); const his = banker.reduce((s, w) => s + actualOf(w), 0);
-  return { banker, mine, his, win: mine > his, tie: mine === his };
+  const perfect = perfectLineup(p); const pct = perfect.total > 0 ? Math.max(0, Math.min(100, Math.round((100 * mine) / perfect.total))) : 0;
+  return { banker, mine, his, win: mine > his, tie: mine === his, perfect, pct };
 }
 export const boxLine = (b) => [['appearances', 'TV'], ['promos', 'promo'], ['finishers', 'finisher'], ['wins', 'win'], ['titleDefenses', 'defense'], ['titleWins', 'title win'], ['losses', 'loss']]
   .filter(([k]) => b[k]).map(([k, l]) => `${b[k]} ${l}`).join(' · ');
+
+
+// ---------- the Banker's call: full-screen takeover ----------
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+export function openCall(root, b, onAccept, onDecline) {
+  const o = b.offer.wrestler; const names = membersOf(o);
+  const lines = ['> INCOMING CALL FROM THE BANK...', '> LINE SECURED. ENCRYPTING OFFER...', `> ${b.rounds && b.round != null ? `CALL ${b.round} OF ${b.rounds.length - 1}` : 'THE BOARD IS TIGHTENING'}: ${remaining(b).length} CARDS STILL IN PLAY`, '> DO YOU ACCEPT THIS OFFER FROM THE BANK?'];
+  const text = h('pre', { class: 'bb-type' }); const offer = h('div', { class: 'bb-offercard', hidden: true });
+  const ans = h('button', { type: 'button', class: 'btn primary big bb-answer' }, '📞 ANSWER THE BANKER');
+  const phone = h('div', { class: 'bb-ringer' }, h('span', { class: 'bb-phone big', 'aria-hidden': 'true' }, '📞'), h('p', { class: 'bb-calling' }, 'THE BANKER IS CALLING'), ans);
+  const term = h('div', { class: 'bb-term', hidden: true }, text, offer);
+  const ov = h('div', { class: 'bb-call', role: 'dialog', 'aria-modal': 'true', 'aria-label': "The Banker's offer" }, phone, term);
+  let timer = null; const prevOverflow = document.body.style.overflow;
+  const close = () => { clearInterval(timer); ov.remove(); document.body.style.overflow = prevOverflow; removeEventListener('hashchange', close); };
+  const reveal = () => {
+    clearInterval(timer); text.textContent = lines.join('\n');
+    const diff = Math.round((pts(o) - b.offer.avg) * 10) / 10;
+    offer.replaceChildren(h('div', { class: 'bb-offerpics' }, names.map((n) => portrait({ name: n, imageUrl: names.length === 1 ? o.imageUrl : undefined, eager: true }, 'card'))),
+      h('h3', null, o.name), o.brand ? h('p', { class: 'muted' }, o.brand) : '',
+      h('p', { class: 'bb-big' }, `${pts(o)} projected pts`), h('p', { class: 'muted' }, `Average of the cards left: ${b.offer.avg} (${diff >= 0 ? '+' : ''}${diff})`),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn primary big', onClick: () => { close(); onAccept(); } }, '✅ ACCEPT'), h('button', { type: 'button', class: 'btn ghost big', onClick: () => { close(); onDecline(); } }, '🚫 DECLINE')));
+    offer.hidden = false;
+  };
+  ans.addEventListener('click', () => {
+    phone.hidden = true; term.hidden = false; if (reduced()) return reveal();
+    const all = lines.join('\n'); let i = 0;
+    timer = setInterval(() => { if (!ov.isConnected) return clearInterval(timer); i += 2; text.textContent = all.slice(0, i) + '█'; if (i >= all.length) reveal(); }, 28);
+    term.addEventListener('click', reveal, { once: true });
+  });
+  document.body.style.overflow = 'hidden'; addEventListener('hashchange', close); (root || document.body).append(ov); ans.focus();
+  return close;
+}
 
 // ---------- UI ----------
 export default {
@@ -161,7 +206,7 @@ export default {
     const p = ctx.puzzle;
     const run = createRun(p);
     let reported = false;
-    let view = null;
+    let view = null; let callKey = ''; let closeCall = () => {};
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
     const head = h('div', { class: 'scoreboard compact' });
     const area = h('div', { class: 'bb' });
@@ -180,7 +225,7 @@ export default {
         })));
     }
     function drawHead() {
-      const total = run.roster.reduce((s, w) => s + pts(w), 0);
+      const total = r1(run.roster.reduce((s, w) => s + pts(w), 0));
       head.replaceChildren(
         h('div', { class: 'stat gold' }, h('span', null, 'FANTASY PTS'), h('strong', null, String(total))),
         h('div', { class: 'stat' }, h('span', null, 'STAGE'), h('strong', null, `${Math.min(run.idx + 1, run.slots.length)}/${run.slots.length}`)));
@@ -234,12 +279,9 @@ export default {
       } else if (b.phase === 'elim') {
         panel.replaceChildren(h('p', { class: 'prompt' }, `Flip ${b.left} more card${b.left === 1 ? '' : 's'}.`));
       } else if (b.phase === 'offer') {
-        const o = b.offer.wrestler;
-        panel.replaceChildren(h('div', { class: 'bb-offer call' }, h('h4', null, h('span', { class: 'bb-phone' }, '📞'), ' THE BANKER CALLS'),
-          h('p', { class: 'prompt' }, `${o.name}${o.brand ? ` · ${o.brand}` : ''}`), h('p', { class: 'gold' }, `${pts(o)} projected pts (average of the options left: ${b.offer.avg})`),
-          h('div', { class: 'actions' },
-            h('button', { type: 'button', class: 'btn primary big', onClick: () => { deal(b); msg.textContent = ''; paint(); } }, '✅ Accept Offer'),
-            h('button', { type: 'button', class: 'btn ghost big', onClick: () => { noDeal(b); msg.textContent = ''; paint(); } }, '🚫 Decline Offer'))));
+        panel.replaceChildren(h('p', { class: 'prompt' }, '📞 The Banker is calling...'));
+        const key = `${b.round}:${b.offer.wrestler.id}`;
+        if (callKey !== key) { callKey = key; closeCall(); closeCall = openCall(document.body, b, () => { callKey = ''; deal(b); msg.textContent = ''; paint(); }, () => { callKey = ''; noDeal(b); msg.textContent = ''; paint(); }); }
       } else if (b.phase === 'final') {
         const other = remaining(b).find((i) => i !== b.held);
         panel.replaceChildren(h('div', { class: 'bb-offer call' }, h('p', { class: 'prompt' }, `Two cards left: yours (${b.held + 1}) and card ${other + 1}. Keep or swap?`),
@@ -283,6 +325,10 @@ export default {
         h('div', { class: 'bb-vs' },
           h('div', null, h('h4', null, 'YOUR LINEUP'), h('ul', { class: 'bb-boxes' }, run.roster.map((w) => row(w, w.slot ? short(w.slot) : ''))), h('p', { class: 'gold' }, `Total ${r.mine}`)),
           h('div', null, h('h4', null, "THE BANKER'S LINEUP"), h('ul', { class: 'bb-boxes' }, r.banker.map((w) => row(w, short(w.slot)))), h('p', { class: 'gold' }, `Total ${r.his}`))),
+        h('div', { class: 'bb-perfect' }, h('h4', null, '⭐ PERFECT ROSTER'), h('p', { class: 'muted small' }, 'The best card in every stage. This is what a 100% roster looks like.'),
+          h('div', { class: 'bb-pctbar', role: 'img', 'aria-label': `${r.pct} percent of a perfect roster` }, h('i', { style: `width:${r.pct}%` }), h('b', null, `${r.pct}%`)),
+          h('p', { class: 'gold' }, `You scored ${r.mine} of a possible ${r.perfect.total}`),
+          h('ul', { class: 'bb-boxes' }, r.perfect.picks.map((w) => row(w, short(w.slot))))),
         h('p', { class: 'prompt' }, r.tie ? '🤝 Dead heat with the Banker.' : r.win ? `🏆 You beat the Banker by ${r.mine - r.his}.` : `🏦 The Banker wins by ${r.his - r.mine}.`));
       if (r.win) pyro(host, 50);
     }

@@ -580,3 +580,97 @@ dialog::backdrop{background:#000a}
 .bb-face.front>*:not(.bb-badge){position:relative;z-index:1}
 .bb-face.front .portrait.card{background:none}
 .bb-face.front strong,.bb-face.front small,.bb-pts{text-shadow:0 2px 4px #000,0 0 6px #000}
+
+/* v16: "your pick" is electric cyan so it can never be mistaken for gold */
+.bb-card.held .bb-face.back{background:#22d3ee;border-color:#ecfeff;box-shadow:0 0 0 2px #09090b,0 0 0 4px #22d3ee,0 0 34px rgba(34,211,238,.95)}
+.bb-card.held .bb-no{color:#22d3ee}
+.bb-card.held .bb-mine{background:#22d3ee;color:#04121c;box-shadow:0 0 14px rgba(34,211,238,.9)}
+.bb-card.held .bb-face.front{border-color:#22d3ee;box-shadow:0 0 0 2px #09090b,0 0 0 4px #22d3ee,0 0 30px rgba(34,211,238,.95);animation:bbpulse 1.4s ease-in-out infinite}
+@keyframes bbpulse{50%{box-shadow:0 0 0 2px #09090b,0 0 0 5px #67e8f9,0 0 46px rgba(103,232,249,1)}}
+@media(prefers-reduced-motion:reduce){.bb-card.held .bb-face.front{animation:none}}
+
+/* v17: the Banker's call takes over the screen */
+.bb-call{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:1rem;overflow:auto;background:radial-gradient(ellipse at 50% 30%,#2a2108 0%,#08070a 70%);animation:bbslide .55s cubic-bezier(.2,.9,.2,1)}
+@keyframes bbslide{from{transform:translateY(100%)}to{transform:none}}
+.bb-ringer{text-align:center;display:grid;gap:1rem;justify-items:center}
+.bb-phone.big{font-size:8rem;line-height:1;display:inline-block;transform-origin:50% 60%;animation:bbshake .5s infinite;filter:drop-shadow(0 0 24px rgba(250,204,21,.7))}
+@keyframes bbshake{0%,100%{transform:rotate(0)}10%{transform:rotate(-16deg)}20%{transform:rotate(15deg)}30%{transform:rotate(-14deg)}40%{transform:rotate(13deg)}50%{transform:rotate(-8deg)}60%{transform:rotate(7deg)}70%,90%{transform:rotate(0)}}
+.bb-calling{font:italic 1.6rem var(--display);letter-spacing:.14em;color:#facc15;animation:bbblink 1s steps(2) infinite}
+@keyframes bbblink{50%{opacity:.35}}
+.bb-answer{font-size:1.3rem;padding:.9rem 1.8rem;animation:bbpulse2 1.2s ease-in-out infinite}
+@keyframes bbpulse2{50%{box-shadow:0 0 0 8px rgba(250,204,21,.25),0 0 30px rgba(250,204,21,.7)}}
+.bb-term{width:min(640px,100%);display:grid;gap:1rem;justify-items:center;text-align:center}
+.bb-type{margin:0;width:100%;text-align:left;font:600 .95rem/1.7 ui-monospace,Consolas,monospace;color:#facc15;white-space:pre-wrap;text-shadow:0 0 8px rgba(250,204,21,.6);min-height:7.2em;border:1px solid rgba(250,204,21,.35);border-radius:10px;background:rgba(0,0,0,.55);padding:.8rem 1rem}
+.bb-offercard{display:grid;gap:.4rem;justify-items:center;width:100%;border:2px solid #facc15;border-radius:16px;background:#0c0a06;padding:1rem;animation:popin .45s}
+.bb-offercard h3{margin:0;font:italic 1.7rem var(--display);text-transform:uppercase}
+.bb-offerpics{display:flex;gap:.6rem;justify-content:center}.bb-offerpics .portrait{width:130px;height:130px}
+.bb-big{font:italic 2.4rem var(--display);color:#facc15;margin:0}
+.bb-perfect{margin:1rem 0;border:2px solid #facc15;border-radius:14px;padding:.8rem 1rem;background:#0c0a06}
+.bb-pctbar{position:relative;height:30px;border-radius:999px;background:#1b1f2b;overflow:hidden;margin:.4rem 0}
+.bb-pctbar i{display:block;height:100%;background:linear-gradient(90deg,#b45309,#facc15)}
+.bb-pctbar b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;text-shadow:0 1px 3px #000}
+@media(prefers-reduced-motion:reduce){.bb-call,.bb-phone.big,.bb-calling,.bb-answer{animation:none}}
+
+/* v18: Who's That Wrestler? (true silhouette + body-part spotlights) */
+.wt{display:grid;gap:.7rem;justify-items:center;text-align:center;margin:.6rem 0}
+.wt-pic{position:relative;width:min(340px,80vw);aspect-ratio:1;border-radius:16px;background:radial-gradient(circle at 50% 35%,#f4f6fb,#9aa3b8);border:3px solid var(--line);overflow:hidden}
+.wt-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.wt-pic .wt-sil{filter:brightness(0)}
+.wt-pic .wt-part{-webkit-mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--cx) var(--cy),#000 55%,transparent 100%);mask-image:radial-gradient(ellipse var(--rx) var(--ry) at var(--cx) var(--cy),#000 55%,transparent 100%);animation:wtin .6s}
+.wt-pic.full{background:radial-gradient(circle at 50% 35%,#2a2f3d,#10131b)}
+.wt-pic.fallback svg{position:absolute;inset:8%;width:84%;height:84%;fill:#000}
+@keyframes wtin{from{opacity:0}to{opacity:1}}
+.wt-row{display:flex;gap:.5rem;width:min(420px,100%)}.wt-in{flex:1;min-width:0;padding:.7rem .9rem;border-radius:10px;border:2px solid var(--line);background:#0e121b;color:var(--text);font-size:1.05rem}
+.wt-name{margin:0;font:italic 1.9rem var(--display);text-transform:uppercase}
+@media(prefers-reduced-motion:reduce){.wt-pic .wt-part{animation:none}}
+
+/* v19: Banker's Board polish. One calm palette (black, gold, ice blue), a real diagonal lightning bolt, nothing flashes, board centred. */
+.bb-layout{grid-template-columns:minmax(0,780px) 300px;justify-content:center;gap:1.4rem;max-width:1180px;margin-inline:auto}
+.bb-grid{max-width:none;gap:.8rem}
+.bb-card:hover{transform:translateY(-5px) rotate(-.6deg)}
+.bb-face.back{background:radial-gradient(circle at 28% 0%,#241c08 0%,#0a0a0f 62%);box-shadow:0 10px 22px rgba(0,0,0,.55),inset 0 0 0 1px rgba(250,204,21,.12);overflow:hidden}
+.bb-top,.bb-bot{position:relative;z-index:2;background:linear-gradient(180deg,#fff3b0 0%,#facc15 45%,#b7791f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 2px 0 #000)}
+.bb-bolt{position:absolute;left:-8%;top:50%;width:116%;height:46px;margin:-23px 0 0;transform:rotate(-16deg);background:linear-gradient(90deg,#b7791f,#fde047 45%,#fff7c2 55%,#facc15);clip-path:polygon(0 42%,17% 14%,30% 52%,47% 6%,60% 56%,76% 16%,100% 44%,100% 60%,82% 42%,66% 94%,50% 46%,35% 98%,19% 68%,0 72%);filter:drop-shadow(0 0 7px rgba(250,204,21,.7));animation:none;z-index:1}
+.bb-card.held .bb-top,.bb-card.held .bb-bot{background:none;-webkit-text-fill-color:#04121c;color:#04121c;filter:none}
+.bb-card.held .bb-bolt{background:#04121c;filter:none}
+.bb-card.held .bb-face.front{animation:none}
+/* base cards: calm steel blue instead of red */
+.bb-face.front{--band:#4a6fb5;background:linear-gradient(180deg,#171a26,#08090e)}
+.bb-face.front.gold{--band:#facc15}.bb-face.front.silver{--band:#cbd5e1}.bb-face.front.bronze{--band:#d97706}
+.bb-check li{border-left-color:#4a6fb5;background:rgba(74,111,181,.12)}
+.bb-check li.gold{border-left-color:#facc15;background:rgba(250,204,21,.1)}.bb-check li.silver{border-left-color:#cbd5e1;background:rgba(203,213,225,.08)}.bb-check li.bronze{border-left-color:#d97706;background:rgba(217,119,6,.1)}
+@media(max-width:900px){.bb-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.bb-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem}.bb-bolt{height:32px;margin-top:-16px}}
+.bb-face.back{grid-template-rows:1fr 1fr;place-content:stretch;justify-items:center;gap:0}
+.bb-face.back .bb-top{align-self:end;margin-bottom:.9rem}.bb-face.back .bb-bot{align-self:start;margin-top:.9rem}
+@media(max-width:420px){.bb-face.back .bb-top{margin-bottom:.55rem}.bb-face.back .bb-bot{margin-top:.55rem}}
+
+/* v20: fixed header, full-screen call, diagonal card back (bolt behind the letters), pick = lightning charged up */
+.top{position:fixed;top:0;left:0;right:0;height:58px;padding-block:0;z-index:50}
+body{padding-top:58px}
+#streak-chip,.chip{white-space:nowrap}
+.bb-call{z-index:100000;height:100dvh}
+.bb-face.back{display:block;font-size:clamp(1.5rem,2.9vw,2.6rem);--tilt:-40deg;overflow:hidden}
+.bb-face.back .bb-bolt{font-size:inherit;position:absolute;left:50%;top:50%;width:150%;height:.8em;margin:0;clip-path:polygon(0 40%,14% 12%,27% 54%,43% 4%,57% 58%,72% 14%,86% 56%,100% 36%,100% 62%,88% 82%,74% 42%,58% 96%,44% 46%,30% 100%,16% 70%,0 74%);transform:translate(-50%,-50%) rotate(var(--tilt));background:linear-gradient(90deg,#8a5a12,#d99a1e 35%,#facc15 50%,#d99a1e 65%,#8a5a12);filter:none;animation:none;z-index:0;opacity:.95}
+.bb-face.back .bb-top,.bb-face.back .bb-bot{position:absolute;left:50%;top:50%;margin:0;line-height:1;z-index:1;white-space:nowrap;font-size:1em;letter-spacing:.04em}
+.bb-face.back .bb-top{transform:translate(-50%,-50%) rotate(var(--tilt)) translateY(-1.05em)}
+.bb-face.back .bb-bot{transform:translate(-50%,-50%) rotate(var(--tilt)) translateY(1.05em)}
+.bb-face.back .bb-no{z-index:2}
+/* your pick: the card stays black, the bolt gets struck */
+.bb-card.held .bb-face.back{background:radial-gradient(circle at 28% 0%,#241c08 0%,#0a0a0f 62%);border-color:#fff7c2;box-shadow:0 0 0 2px #09090b,0 0 0 3px #fff7c2,0 0 26px rgba(255,247,194,.55)}
+.bb-card.held .bb-face.back::before{border-color:rgba(255,247,194,.45)}
+.bb-card.held .bb-top,.bb-card.held .bb-bot{background:linear-gradient(180deg,#fff3b0 0%,#facc15 45%,#b7791f 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:drop-shadow(0 2px 0 #000)}
+.bb-card.held .bb-face.back .bb-bolt{background:linear-gradient(90deg,#fff,#fffbe0 40%,#fff 60%,#fff);filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 14px #fde047) drop-shadow(0 0 28px rgba(253,224,71,.8))}
+.bb-card.held .bb-face.back::after{display:block;content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 20% 72%,#fff 0 2%,rgba(253,224,71,.55) 4%,transparent 11%),radial-gradient(circle at 50% 50%,#fff 0 2.5%,rgba(253,224,71,.6) 5%,transparent 13%),radial-gradient(circle at 80% 28%,#fff 0 2%,rgba(253,224,71,.55) 4%,transparent 11%),radial-gradient(circle at 36% 62%,#fff 0 1%,transparent 5%),radial-gradient(circle at 66% 40%,#fff 0 1%,transparent 5%);animation:bbflare 1s ease-out 1 both}
+@keyframes bbflare{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.15)}100%{opacity:.55;transform:scale(1)}}
+.bb-card.held .bb-mine{background:#fff7c2;color:#1a1305;box-shadow:0 0 14px rgba(255,247,194,.8)}
+.bb-card.held .bb-no{background:#0b0b10;border-color:#facc15;color:#facc15}
+.bb-card.held .bb-face.front{border-color:#fff7c2;box-shadow:0 0 0 2px #09090b,0 0 0 3px #fff7c2,0 0 22px rgba(255,247,194,.6);animation:none}
+@media(max-width:420px){.bb-face.back{font-size:1.25rem}}
+@media(prefers-reduced-motion:reduce){.bb-card.held .bb-face.back::after{animation:none}}
+
+/* v21: picked card letters glow white like the bolt; header stays pinned to the top of the screen */
+.bb-card.held .bb-top,.bb-card.held .bb-bot{background:none;-webkit-text-fill-color:#fff;color:#fff;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px #fde047) drop-shadow(0 0 24px rgba(253,224,71,.75));animation:bbglow 1.6s ease-out 1 both}
+@keyframes bbglow{0%{filter:drop-shadow(0 0 0 #fff)}30%{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 26px #fff) drop-shadow(0 0 44px #fde047)}100%{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px #fde047) drop-shadow(0 0 24px rgba(253,224,71,.75))}}
+@media(prefers-reduced-motion:reduce){.bb-card.held .bb-top,.bb-card.held .bb-bot{animation:none}}
+html body header.top{position:fixed;top:0;left:0;right:0;width:100%;z-index:2000;transform:none}

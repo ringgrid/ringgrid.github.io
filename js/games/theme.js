@@ -5,7 +5,7 @@ import { h } from '../core/dom.js';
 import { findEntry } from '../core/match.js';
 import { clamp } from '../core/rating.js';
 import { mulberry32, hashString } from '../core/daily.js';
-import { embedFor } from './top5.js';
+import { embedFor } from '../core/embed.js';
 
 // ---------- pure logic (unit-tested) ----------
 export const TIERS = ['Easy', 'Medium', 'Hard', 'Extreme'];

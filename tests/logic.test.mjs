@@ -8,7 +8,10 @@ import { norm, findEntry, withinOneEdit } from '../js/core/match.js';
 import { percentile, topPct, overall, ratingLines } from '../js/core/rating.js';
 import * as kc from '../js/games/keepcut.js';
 import * as au from '../js/games/auction.js';
-import * as t5 from '../js/games/top5.js';
+import { embedFor } from '../js/core/embed.js';
+const t5 = { embedFor };
+import * as wt from '../js/games/whothat.js';
+
 import * as tc from '../js/games/twocolumn.js';
 import * as dg from '../js/games/draftgrid.js';
 import * as sc from '../js/games/scoretarget.js';
@@ -172,31 +175,10 @@ test('auction rules: sealed bids, cash, lock-out, $1 claims, passes', () => {
 });
 
 // ---------- Top 5 ----------
-test('top5 data: shuffled order, #1 last, permutation', () => {
-  for (const p of D.top5_countdown) { assert.ok(t5.validateOrder(p), p.id); assert.equal(p.entries.length, 5); }
-  assert.deepEqual(D.top5_countdown[0].revealOrder, [2, 4, 5, 3, 1]);
-  assert.ok(!t5.validateOrder({ ...D.top5_countdown[0], revealOrder: [1, 2, 3, 4, 5] }));
-});
-test('top5 flow: reveal order, attempts, points, clips', () => {
-  const p = D.top5_countdown[0]; const st = t5.createState();
-  assert.equal(t5.currentEntry(p, st).rank, 2);
-  assert.equal(t5.submit(p, st, 'wrong').type, 'wrong'); assert.equal(t5.submit(p, st, 'rock').type, 'correct'); assert.equal(st.results[0].pts, 10);
-  assert.equal(t5.submit(p, st, 'x').type, 'wait'); assert.ok(t5.next(p, st));
-  assert.equal(t5.currentEntry(p, st).rank, 4);
-  assert.equal(t5.submit(p, st, 'HHH').pts, 20); t5.next(p, st);
-  t5.submit(p, st, 'zzz'); assert.equal(t5.submit(p, st, 'qqq').type, 'miss'); t5.next(p, st); // #5 missed
-  t5.submit(p, st, 'taker'); t5.next(p, st);
-  assert.equal(t5.currentEntry(p, st).rank, 1);
-  assert.equal(t5.submit(p, st, 'Stone Cold').pts, 40); t5.next(p, st);
-  assert.ok(st.over); const o = t5.buildOutcome(p, st);
-  assert.equal(o.grid[0], '🟨🟩🟥🟩🟩'); assert.equal(o.grid[1], '#2 #4 #5 #3 #1'); assert.equal(o.score, 10 + 20 + 0 + 20 + 40); assert.ok(o.win);
-  assert.equal(t5.maxScore(p), 120);
+test('embedFor: youtube / direct video only', () => {
   assert.equal(t5.embedFor('https://youtu.be/dQw4w9WgXcQ').kind, 'youtube'); assert.equal(t5.embedFor('https://x.com/a.mp4').kind, 'video');
   assert.equal(t5.embedFor('javascript:alert(1)'), null); assert.equal(t5.embedFor(''), null);
-  const q = D.top5_countdown[1]; const s2 = t5.createState(); assert.equal(t5.submit(q, s2, 'not in list').type, 'unknown');
 });
-
-// ---------- Guess the Wrestler ----------
 test('guess the wrestler: stacked clues, AI pacing, points by hint', () => {
   for (const p of D.two_column_sort) { assert.ok(p.clues.length >= 5 && p.answer); assert.ok(tc.aiSolveRound(p) >= 4 && tc.aiSolveRound(p) <= p.clues.length); }
   const p = D.two_column_sort[0]; let st = tc.createState();
@@ -336,6 +318,7 @@ test('ladder: exact ranks, aliases, modes, 1pt per slot + 5 bonus, give up / 5 w
   assert.match(ld.buildOutcome(p, hd).summary, /Hard 5\/5/); assert.equal(ld.buildOutcome(p, hd).grid[0], '🔴 Hard');
 });
 
+import * as gb from '../scripts/gen_banker.mjs';
 // ---------- Banker's Board ----------
 test("banker: 4 weekly stages of 12 cards, calls after 4/3/2/1 flips, keep or swap", () => {
   const p = D.bankers_board[0]; const run = bb.createRun(p);
@@ -347,7 +330,7 @@ test("banker: 4 weekly stages of 12 cards, calls after 4/3/2/1 flips, keep or sw
   const open = () => bb.remaining(b).filter((i) => i !== b.held)[0];
   let r; for (let i = 0; i < 4; i++) r = bb.eliminate(b, open());
   assert.equal(r.type, 'offer'); assert.ok(p.stages[0].bankerOffers.some((o) => o.id === r.offer.wrestler.id));
-  const rem = bb.remaining(b); const avg = Math.round(rem.reduce((a, i) => a + b.cards[i].weeklyFantasyPts, 0) / rem.length); assert.equal(r.offer.avg, avg);
+  const rem = bb.remaining(b); const avg = Math.round(rem.reduce((a, i) => a + b.cards[i].weeklyFantasyPts, 0) / rem.length * 10) / 10; assert.equal(r.offer.avg, avg);
   const gap = (w) => Math.abs(w.weeklyFantasyPts - avg);
   assert.ok(p.stages[0].bankerOffers.every((o) => gap(r.offer.wrestler) <= gap(o)), 'closest offer to the rounded average');
   assert.ok(bb.noDeal(b)); assert.equal(b.phase, 'elim'); assert.equal(b.left, 3);
@@ -451,12 +434,12 @@ test('manifest copy: names, blurbs, categories', () => {
   assert.equal(by.draftgrid.title, 'Grid'); assert.equal(by.tieredquiz.title, 'Deep Cuts'); assert.equal(by.twocolumn.title, 'Guess the Wrestler'); assert.equal(by.tieredquiz.blurb, 'Name the rarest answer in 25s. Deeper pulls score up to 100.'); assert.equal(by.ladder.title, 'Ladder Challenge');
   assert.equal(by.keepcut.blurb, 'Blind picks, one card at a time. Keep or cut.'); assert.equal(by.keepcut.rules.length, 2);
   assert.ok(!JSON.stringify(by.keepcut).match(/deep|fills up/i));
-  assert.equal(by.auction.blurb, 'Head-to-head $20 bidding war.'); assert.equal(by.scoretarget.blurb, "Don't go over, or you lose.");
+  assert.equal(by.auction.blurb, 'Head-to-head $20 bidding war.'); assert.equal(by.scoretarget.blurb, 'Hit the target stat without going over, or you bust.');
   assert.equal(by.twocolumn.blurb, 'Guess the wrestler in as few hints as possible. You vs. AI.');
   assert.equal(by.higherlower.blurb, 'How many can you guess correctly?'); assert.equal(by.banker.blurb, 'Deal or No Deal. Beat the banker, build a roster.');
   assert.equal(by.golf.blurb, 'Guess 5 numbers. Lowest total score wins.'); assert.equal(by.theme.blurb, '4 themes, Easy to Extreme. Hear 4 seconds, name the star.');
-  assert.equal(by.draftgrid.blurb, 'Can you complete the 3x3 grid? Rarer picks score more.'); assert.equal(by.top5.blurb, 'Shuffle #5–#1 reveals with #1 last and drop in clips.');
-  const cats = { draft: ['keepcut', 'auction', 'banker', 'twocolumn'], trivia: ['top5', 'tieredquiz', 'ladder', 'theme'], stat: ['draftgrid', 'scoretarget', 'higherlower', 'golf'] };
+  assert.equal(by.draftgrid.blurb, 'Can you complete the 3x3 grid? Rarer picks score more.'); assert.equal(by.whothat.blurb, 'A black silhouette lights up one body part per wrong guess.');
+  const cats = { draft: ['keepcut', 'auction', 'banker', 'twocolumn'], trivia: ['whothat', 'tieredquiz', 'ladder', 'theme'], stat: ['draftgrid', 'scoretarget', 'higherlower', 'golf'] };
   for (const [c, ids] of Object.entries(cats)) for (const id of ids) assert.equal(by[id].category, c, id);
   assert.deepEqual(rg.HOLE_OPTIONS, [5, 9]);
 });
@@ -506,12 +489,90 @@ test('wwe scraper helpers parse links, brand, name, image', () => {
   assert.deepEqual(ws.brandsOf('<img src="x/wwe_show_logo_l/Smackdown_LOGO.png"><img src="x/wwe_show_logo_l/AAA_LOGO.png"><h1>A</h1>'), ['SmackDown', 'AAA']);
 });
 
-test('wwe image saver: local names, scope, map rewrite', () => {
-  assert.equal(wi.localName('Bron-Breakker'), 'img/portraits/bron-breakker.png'); assert.equal(wi.localName('a b/c'), 'img/portraits/a-b-c.png');
+test('wwe image saver: paths, folders, map rewrite', () => {
+  assert.equal(wi.fileName('Bron-Breakker'), 'bron-breakker.png'); assert.equal(wi.urlPath('portraits 2', 'a'), 'img/portraits%202/a.png'); assert.equal(wi.urlPath('portraits-3', 'a'), 'img/portraits-3/a.png');
+  assert.ok(wi.isPortraitFolder('portraits 2') && !wi.isPortraitFolder('other'));
+  assert.equal(wi.pickBatchFolder({}), 'portraits-3'); assert.equal(wi.pickBatchFolder({ 'portraits-3': 90 }), 'portraits-4'); assert.equal(wi.pickBatchFolder({ 'portraits-3': 89 }), 'portraits-3');
   const people = [{ slug: 'a', name: 'A', image: 'https://x/a.png', groups: ['Current Superstars'], brands: [] }, { slug: 'b', name: 'B', image: 'https://x/b.png', groups: ['WWE Alumni'], brands: [] }, { slug: 'c', name: 'C', image: '', groups: ['Current Superstars'], brands: [] }];
   assert.deepEqual(wi.wanted(people).map((p) => p.slug), ['a']); assert.deepEqual(wi.wanted(people, true).map((p) => p.slug), ['a', 'b']);
-  const r = wi.rewriteMap({ a: 'https://x/a.png', 'a alias': 'https://x/a.png', b: 'https://x/b.png' }, people, new Set(['a']));
-  assert.equal(r.changed, 2); assert.equal(r.map.a, 'img/portraits/a.png'); assert.equal(r.map.b, 'https://x/b.png');
+  const found = new Map([['a', 'img/portraits%202/a.png'], ['b', 'img/portraits-3/b.png']]);
+  const r = wi.rewriteMap({ a: 'img/portraits/a.png', 'a alias': 'https://x/a.png', b: 'https://x/b.png', z: 'https://x/z.png' }, people, found);
+  assert.equal(r.changed, 3); assert.equal(r.map.a, 'img/portraits%202/a.png'); assert.equal(r.map['a alias'], 'img/portraits%202/a.png'); assert.equal(r.map.b, 'img/portraits-3/b.png'); assert.equal(r.map.z, 'https://x/z.png');
 });
 
+
+test('banker generator: daily, seeded, TV-only roster, duo = sum of singles', () => {
+  const people = JSON.parse(readFileSync(new URL('../data/roster.json', import.meta.url), 'utf8')).people;
+  const names = new Set(people.map((p) => p.name));
+  for (const bad of ['Bronson Reed', 'Montez Ford', 'Angelo Dawkins', 'Kofi Kingston', 'Xavier Woods', 'Johnny Gargano ']) assert.ok(!names.has(bad), bad);
+  const a = gb.generate('2026-12-06', people), a2 = gb.generate('2026-12-06', people), b = gb.generate('2026-12-07', people);
+  assert.deepEqual(a, a2); assert.notDeepEqual(a.stages[0].pool.map((w) => w.id), b.stages[0].pool.map((w) => w.id));
+  for (const s of a.stages) { const v = s.pool.map((w) => w.weeklyFantasyPts); assert.equal(new Set(v).size, v.length, s.stageId); assert.ok(s.pool.length >= 12 && s.bankerOffers.length >= 5);
+    for (const w of [...s.pool, ...s.bankerOffers]) { assert.ok(w.members.every((m) => names.has(m))); assert.equal(w.actualPts, gb.r1(Object.values(w.box).reduce((x, bx) => x + gb.scoreBox(bx), 0))); } }
+  const mixed = a.stages[3].pool; for (const w of mixed) { const g = w.members.map((m) => people.find((p) => p.name === m).gender).sort().join(''); assert.equal(g, 'FM'); }
+  const single = Object.fromEntries([...a.stages[0].pool, ...a.stages[0].bankerOffers, ...a.stages[1].pool, ...a.stages[1].bankerOffers].map((w) => [w.name, w.weeklyFantasyPts]));
+  for (const w of a.stages[3].pool.concat(a.stages[2].pool)) if (w.members.every((m) => single[m] !== undefined)) assert.equal(w.weeklyFantasyPts, gb.r1(w.members.reduce((x, m) => x + single[m], 0)));
+  assert.deepEqual(D.bankers_board.map((p) => p.date).slice(0, 3), ['2026-12-06', '2026-12-07', '2026-12-08']); assert.ok(new Set(D.bankers_board.map((p) => p.id)).size === D.bankers_board.length);
+});
+
+test("who's that wrestler: silhouette levels, points per guess, reveal flow", () => {
+  const p = { id: 'x', rounds: [{ answer: 'Cody Rhodes', aliases: ['Rhodes'], brand: 'SmackDown' }, { answer: 'Rhea Ripley', aliases: [], brand: 'Raw' }] }; const st = wt.createState();
+  assert.equal(wt.level(st), 0); assert.equal(wt.maxScore(p), 40);
+  assert.equal(wt.submit(p, st, '').type, 'invalid'); assert.equal(wt.submit(p, st, 'John Cena').type, 'wrong'); assert.equal(wt.level(st), 1); assert.ok(!wt.showHint(st));
+  wt.submit(p, st, 'x1'); wt.submit(p, st, 'x2'); assert.ok(wt.showHint(st));
+  const ok = wt.submit(p, st, 'rhodes'); assert.equal(ok.type, 'correct'); assert.equal(ok.pts, 8); assert.equal(wt.submit(p, st, 'cody').type, 'wait');
+  assert.ok(wt.next(p, st)); assert.deepEqual(st.wrong, []); assert.equal(wt.level(st), 0);
+  for (let i = 0; i < 5; i++) assert.equal(wt.submit(p, st, `no${i}`).type, 'wrong'); assert.equal(wt.level(st), 5); assert.equal(wt.submit(p, st, 'no6').type, 'miss');
+  assert.deepEqual(wt.partOrder('Cody Rhodes'), wt.partOrder('Cody Rhodes')); const po = wt.partOrder('Rhea Ripley'); assert.deepEqual(new Set(po.slice(0, 3)), new Set(['eyes', 'mouth', 'hair'])); assert.deepEqual(new Set(po.slice(3)), new Set(['armL', 'armR'])); assert.ok(po.every((k) => wt.PARTS[k]));
+  wt.next(p, st); assert.ok(st.over); const o = wt.buildOutcome(p, st); assert.equal(o.score, 8); assert.equal(o.max, 40); assert.equal(o.grid[0], '🟧⬛');
+  const st2 = wt.createState(); assert.equal(wt.submit(p, st2, 'cody rhodes').pts, 20); assert.equal(wt.submit({ ...p }, wt.createState(), 'cody rodes').type, 'correct');
+});
+test("who's that wrestler data: 5 rounds a day, names in the roster, no repeats in a day", () => {
+  const names = new Set(JSON.parse(readFileSync(new URL('../data/roster.json', import.meta.url), 'utf8')).people.map((x) => x.name));
+  assert.ok(D.who_that.length >= 60 && D.who_that[0].date === '2026-12-06'); assert.equal(D.top5_countdown, undefined);
+  for (const d of D.who_that) { assert.equal(d.rounds.length, 5); assert.equal(new Set(d.rounds.map((r) => r.answer)).size, 5); assert.ok(d.rounds.every((r) => names.has(r.answer)), d.id); }
+  assert.notDeepEqual(D.who_that[0].rounds, D.who_that[1].rounds);
+});
+test("image audit counts people and pictures and flags gaps", async () => {
+  const { audit } = await import('../scripts/audit_images.mjs');
+  const r = audit([{ name: 'Cody Rhodes' }, { name: 'Cody Rhodes' }, { name: 'Bret Hart' }, { name: 'Sid' }, { name: 'Nobody' }], { 'cody rhodes': 'img/portraits%202/cody.png', 'bret hart': 'https://www.wwe.com/a.png', sid: 'img/portraits-3/gone.png' }, new Set(['img/portraits 2/cody.png', 'img/portraits-3/extra.png']));
+  assert.equal(r.people, 4); assert.deepEqual(r.local, ['Cody Rhodes']); assert.deepEqual(r.remote, ['Bret Hart']); assert.deepEqual(r.broken, ['Sid']); assert.deepEqual(r.none, ['Nobody']); assert.deepEqual(r.orphans, ['img/portraits-3/extra.png']); assert.equal(r.ok, false);
+});
+test("event result parser reads winners, losers and title matches", async () => {
+  const { parseResults } = await import('../scripts/facts_probe.mjs');
+  const m = parseResults('<table><tr><td>1</td><td>Cody Rhodes (c) defeated Roman Reigns (Bloodline Rules)</td></tr><tr><td>2</td><td>Foo defeated Bar by DQ</td></tr></table>');
+  assert.equal(m.length, 2); assert.equal(m[0].winner, 'Cody Rhodes'); assert.equal(m[0].titleMatch, true); assert.equal(m[1].loser, 'Bar');
+});
+test("image map rebuild: 'The Miz' is found, and entries pointing at missing files are repointed", async () => {
+  const { rebuildMap } = await import('../scripts/wwe_images.mjs');
+  const found = new Map([['the-miz', 'img/portraits-8/the-miz.png'], ['big-e', 'img/portraits-4/big-e.png']]);
+  const { map } = rebuildMap({ 'the miz': 'https://x/miz.png', 'big e': 'img/portraits%202/big-e.png' }, [{ name: 'The Miz', slug: 'the-miz' }, { name: 'Big E', slug: 'big-e' }], found);
+  assert.equal(map.miz, 'img/portraits-8/the-miz.png'); assert.equal(map['big e'], 'img/portraits-4/big-e.png');
+});test("fact parsers: infobox, event results, championship reigns", async () => {
+  const L = await import('../scripts/facts_lib.mjs');
+  const f = L.wrestlerFromInfobox('{{Infobox professional wrestler\n| birth_date = {{birth date and age|1985|6|30}}\n| birth_place = [[Marietta, Georgia]], U.S.\n| height = {{height|ft=6|in=1}}\n| debut = 2006<ref>x</ref>\n| trainer = {{plainlist|\n* [[Dusty Rhodes]]\n* [[Dustin Rhodes]]\n}}\n}}');
+  assert.equal(f.born, '1985-06-30'); assert.equal(f.heightIn, 73); assert.equal(L.feetInches(73), '6\'1"'); assert.equal(f.debut, 2006); assert.equal(f.trainer, 'Dusty Rhodes, Dustin Rhodes'); assert.equal(f.birthPlace, 'Marietta, Georgia, U.S.');
+  const m = L.parseResults('<table><tr><td>1</td><td><a title="Rhea Ripley">Rhea Ripley</a> (c) defeated <a title="Becky Lynch">Becky Lynch</a> by pinfall</td><td>Singles match for the Women\'s World Championship</td><td>17:05</td></tr></table>');
+  assert.equal(m.length, 1); assert.equal(m[0].winner, 'Rhea Ripley'); assert.equal(m[0].loser, 'Becky Lynch'); assert.deepEqual(m[0].losers, ['Becky Lynch']); assert.equal(m[0].titleMatch, true); assert.equal(m[0].time, '17:05');
+  assert.equal(L.isoDate('January 23, 1984'), '1984-01-23'); assert.equal(L.isoDate('August 2–3, 2025'), '2025-08-02');
+  const r = L.parseReigns('<table><tr><td>1</td><td><a title="Hulk Hogan">Hulk Hogan</a></td><td>January 23, 1984</td><td>1,474</td></tr></table>', new Set(['Hulk Hogan']));
+  assert.deepEqual([r[0].champions, r[0].won, r[0].days], [['Hulk Hogan'], '1984-01-23', 1474]);
+});test("clean facts table: verify, flag conflicts, count titles and events", async () => {
+  const { buildDb, country } = await import('../scripts/build_db.mjs');
+  assert.equal(country('Marietta, Georgia, U.S.'), 'United States'); assert.equal(country('Glasgow, Scotland'), 'Scotland');
+  const out = buildDb({
+    superstars: [{ name: 'Cody Rhodes', slug: 'cody-rhodes', brands: ['SmackDown'], groups: [] }, { name: 'Bad Data', slug: 'bad-data', brands: [], groups: [] }],
+    roster: [{ name: 'Cody Rhodes', gender: 'M', brand: 'SmackDown' }],
+    people: { 'Cody Rhodes': { title: 'Cody Rhodes', qid: 'Q1', views: 900 }, 'Bad Data': { title: 'Bad Data', qid: 'Q2', views: 10 } },
+    infobox: { 'Cody Rhodes': { born: '1985-06-30', birthPlace: 'Marietta, Georgia, U.S.', heightIn: 73, debut: 2006, trainer: 'Dusty Rhodes, Dustin Rhodes' }, 'Bad Data': { born: '1970-01-01' } },
+    wikidata: { Q1: { gender: 'M', born: '1985-06-30', country: 'Q30', place: null }, Q2: { gender: 'F', born: '1990-01-01', country: null, place: null } }, labels: { Q30: 'United States' },
+    titles: { 'WWE Championship': { reigns: [{ champions: ['Cody Rhodes'], won: '2024-04-07', days: 500 }, { champions: ['Cody Rhodes'], won: '2025-01-01', days: null }] } },
+    events: { 'WrestleMania XL': { date: '2024-04-07', matches: [{ winners: ['Cody Rhodes'], losers: ['Roman Reigns'], titleMatch: true, stipulation: 'x' }] }, 'Old Show': { date: '1970-01-01', matches: [{ winners: ['Cody Rhodes'], losers: [], titleMatch: false }] } } });
+  const f = (id, t) => out.facts.find((x) => x.w === id && x.type === t);
+  assert.equal(f('cody-rhodes', 'born_year').status, 'verified'); assert.equal(f('cody-rhodes', 'birth_country').value, 'United States'); assert.equal(f('cody-rhodes', 'gender').status, 'verified');
+  assert.equal(f('cody-rhodes', 'world_title_reigns').value, 2); assert.equal(f('cody-rhodes', 'world_title_reigns').volatile, true); assert.equal(f('cody-rhodes', 'ppv_appearances').value, 1); assert.equal(f('cody-rhodes', 'main_events').value, 1);
+  assert.equal(out.facts.filter((x) => x.type === 'trainer' && x.w === 'cody-rhodes').length, 2);
+  assert.equal(out.facts.some((x) => x.w === 'bad-data' && x.type === 'born_year'), false); assert.ok(out.report.conflicts >= 1); assert.equal(out.matches.length, 1);
+  assert.equal(out.report.events.inScope1985to2026, 1); assert.ok(out.wrestlers.find((w) => w.id === 'cody-rhodes').fame === 100);
+});
 console.log(`\n${n} tests passed`);

@@ -25,13 +25,12 @@ Top `keepLimit` by `consensusKeep` are the room's keeps (no tie at the boundary)
 ```
 Three columns: roles | YOU (cash on top) | rival (cash on top). Wrestlers appear one at a time, ratings hidden. Both sides bid blind from $20; the higher bid wins and pays its price. A side at $0 or with full rows is locked out: the other side may claim each remaining wrestler for $1 or pass it to the locked-out side. At the end all hidden `rating`s are revealed with totals. `idealSlot` is an index into `roles` (+10 bonus in that row, +5 one row away). Empty rows score Vacant (55). `aiMaxBid` is the rival's top price (±$1). `imageUrl` is optional (https URL or relative path); otherwise a monogram badge shows. Packs: `show` (4 rows), `faction` (5 rows: Leader, #2, Wildcard, Highflyer, Muscle), `wrestler` (attributes such as "The Rock's Mic Skills" go in the pool; rows are Look, Moveset, Mic Skills, Finisher). The pool needs at least 2× the rows. Ratings are the author's own booking scores.
 
-## top5_countdown
+## who_that (Who's That Wrestler?)
 ```jsonc
-{ "id": "t5-shuf-001", "title": "…", "revealOrder": [2, 4, 5, 3, 1],      // a permutation of the ranks, #1 last
-  "entries": [{ "rank": 5, "answer": "Edge", "aliases": ["rated r"], "videoUrl": "", "clue": "…", "hint": "…", "stat": "…" }],
-  "decoys": ["optional names that appear in the suggestion list"] }
+{ "id": "wt-2026-12-06", "date": "2026-12-06", "title": "Who's That Wrestler?",
+  "rounds": [{ "answer": "Cody Rhodes", "aliases": ["Rhodes"], "brand": "SmackDown" }] }   // exactly 5, easy -> deep cut
 ```
-`videoUrl`: a YouTube link (embedded privately), a direct `.mp4`/`.webm`, or empty. `hint` shows after a first miss. `stat` shows on reveal.
+`npm run whothat [-- DAYS]` (scripts/gen_whothat.mjs) writes one seeded puzzle per day from data/roster.json. The headshot comes from data/portraits.json by `answer` name, so every answer needs a portrait entry. 6 guesses; points per correct guess 20/16/12/8/5/3; the brand hint appears after 3 wrong guesses. The silhouette is the PNG's own outline filled black; each wrong guess lights up one body part (`PARTS` in js/games/whothat.js holds the spotlight positions, `partOrder` the per-wrestler order: face/hair first, arms last).
 
 ## two_column_sort (Guess the Wrestler)
 ```jsonc
@@ -83,7 +82,7 @@ Two modes, chosen before the first guess: **Normal · Easy** (unlimited guesses,
 
 
 ## bankers_board (Banker's Board)
-Every pool/offer entry also carries `box` (the actual weekly TV box score, per show: `{Raw|NXT|SmackDown: {appearances, promos, finishers, wins, titleDefenses, titleWins, losses}}`) and `actualPts` (must equal the key applied to `box`; tests check). `weeklyFantasyPts` stays the PROJECTION shown on the cards. Scoring key (puzzle `scoringKey`): +2 appearance, +1.5 promo, +2 finisher, +5 win, +6 title defense, +10 title win, -2 pin/DQ loss. After four stages the player can Simulate Weekly TV Slate to see actual box scores against the Banker's lineup (best projected card per stage the player did not take). The shipped boxes are SAMPLE data (`boxScoreSource`); replace them with real stats each week.
+Every pool/offer entry also carries `box` (the actual weekly TV box score, per show: `{Raw|NXT|SmackDown: {appearances, promos, finishers, wins, titleDefenses, titleWins, losses}}`) and `actualPts` (must equal the key applied to `box`; tests check). `weeklyFantasyPts` stays the PROJECTION shown on the cards; it carries ONE DECIMAL so ties are rare. A duo card is just two people (a real team is not required): its projection is the SUM of its members' single projections (men/men, or man+woman for the mixed stage). Scoring key (puzzle `scoringKey`): +2 appearance, +1.5 promo, +2 finisher, +5 win, +6 title defense, +10 title win, -2 pin/DQ loss. After four stages the player can Simulate Weekly TV Slate to see actual box scores against the Banker's lineup (best projected card per stage the player did not take). The shipped boxes are SAMPLE data (`boxScoreSource`); replace them with real stats each week.
 ```jsonc
 { "id": "bb-week-001", "title": "…", "stages": [
   { "stageId": "mens_singles", "label": "Stage 1: Men's Singles", "kind": "single",
@@ -119,3 +118,6 @@ Every board calls `ctx.complete({ win, points /*0-100 RingPoints*/, score, max, 
 RingPoints are each board's 0 to 100 score. RingRating is the average of today's finished Dailies. Percentiles are **estimates** from a fixed curve (50 pts is the median), since there is no server. Swap `js/core/rating.js` for real data later if you add a free backend.
 
 
+
+## Banker's Board daily generator
+`data/roster.json` lists only people on TV now (`name, gender M|F, base projection, brand`). `npm run banker [-- DAYS]` (scripts/gen_banker.mjs) writes one seeded puzzle per day into `bankers_board` (default 60 days from 2026-12-06): stars are weighted to appear more but projections jitter +-22% daily, duos are ANY two people (men/men, man+woman) and project the sum of the two singles, duo pools hold 16 (+6 offers) so exclusions never starve a board. Box scores are generated samples that follow the scoring key.

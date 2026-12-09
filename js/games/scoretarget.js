@@ -1,4 +1,4 @@
-// Score / Target — each wrestler hides a stat. Draft up to `slots` of them to land on the target total without busting.
+// Target Snipe (was Score / Target) — each wrestler hides a stat. Draft up to `slots` of them to land on the target total without busting.
 import { h } from '../core/dom.js';
 import { seededShuffle } from '../core/daily.js';
 import { clamp } from '../core/rating.js';
@@ -62,7 +62,7 @@ export default {
           h('div', null, h('small', null, 'TARGET'), h('b', null, String(p.target))),
           h('div', null, h('small', null, 'PICKS'), h('b', null, `${st.picks.length}/${p.slots}`))),
         h('div', { class: 'st-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, (st.total / p.target) * 100)}%` })),
-        h('p', { class: 'st-rule' }, st.bust ? '💥 Busted!' : `Don't go over, or you lose. ${left} to go.`));
+        h('p', { class: 'st-rule' }, st.bust ? '💥 Busted!' : `Hit the target without going over, or you bust. ${left} to go.`));
       cards.replaceChildren(...order.map((i) => {
         const picked = st.picks.includes(i); const e = p.pool[i];
         const b = h('button', { type: 'button', class: `st-card${picked ? ' picked' : ''}${picked && st.bust && st.picks[st.picks.length - 1] === i ? ' boom' : ''}`, 'aria-pressed': String(picked), disabled: st.over || picked, 'aria-label': e.name },

@@ -1,0 +1,665 @@
+{
+ "note": "Editable. Only people who are on TV right now (Raw, SmackDown, NXT, AAA). base = typical weekly fantasy projection. Removed: anyone no longer with WWE or unavailable. Run `npm run banker` after editing.",
+ "people": [
+  {
+   "name": "Cody Rhodes",
+   "gender": "M",
+   "base": 28,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "CM Punk",
+   "gender": "M",
+   "base": 26,
+   "brand": "Raw"
+  },
+  {
+   "name": "Roman Reigns",
+   "gender": "M",
+   "base": 27,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Gunther",
+   "gender": "M",
+   "base": 24,
+   "brand": "Raw"
+  },
+  {
+   "name": "Randy Orton",
+   "gender": "M",
+   "base": 24,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Seth Rollins",
+   "gender": "M",
+   "base": 22,
+   "brand": "Raw"
+  },
+  {
+   "name": "Drew McIntyre",
+   "gender": "M",
+   "base": 20,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Jacob Fatu",
+   "gender": "M",
+   "base": 19,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "LA Knight",
+   "gender": "M",
+   "base": 18,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Jey Uso",
+   "gender": "M",
+   "base": 17,
+   "brand": "Raw"
+  },
+  {
+   "name": "Sami Zayn",
+   "gender": "M",
+   "base": 16,
+   "brand": "Raw"
+  },
+  {
+   "name": "Solo Sikoa",
+   "gender": "M",
+   "base": 15,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Kevin Owens",
+   "gender": "M",
+   "base": 15,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Rey Mysterio",
+   "gender": "M",
+   "base": 15,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Bron Breakker",
+   "gender": "M",
+   "base": 15,
+   "brand": "Raw"
+  },
+  {
+   "name": "Penta",
+   "gender": "M",
+   "base": 14,
+   "brand": "Raw"
+  },
+  {
+   "name": "Damian Priest",
+   "gender": "M",
+   "base": 14,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Logan Paul",
+   "gender": "M",
+   "base": 14,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Oba Femi",
+   "gender": "M",
+   "base": 14,
+   "brand": "NXT"
+  },
+  {
+   "name": "Trick Williams",
+   "gender": "M",
+   "base": 13,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Finn Balor",
+   "gender": "M",
+   "base": 13,
+   "brand": "Raw"
+  },
+  {
+   "name": "Dominik Mysterio",
+   "gender": "M",
+   "base": 12,
+   "brand": "Raw"
+  },
+  {
+   "name": "Carmelo Hayes",
+   "gender": "M",
+   "base": 11,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "JD McDonagh",
+   "gender": "M",
+   "base": 11,
+   "brand": "Raw"
+  },
+  {
+   "name": "Jimmy Uso",
+   "gender": "M",
+   "base": 11,
+   "brand": "Raw"
+  },
+  {
+   "name": "Rey Fenix",
+   "gender": "M",
+   "base": 11,
+   "brand": "Raw"
+  },
+  {
+   "name": "Austin Theory",
+   "gender": "M",
+   "base": 10,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Ethan Page",
+   "gender": "M",
+   "base": 10,
+   "brand": "NXT"
+  },
+  {
+   "name": "Ricky Saints",
+   "gender": "M",
+   "base": 9,
+   "brand": "NXT"
+  },
+  {
+   "name": "Joe Hendry",
+   "gender": "M",
+   "base": 9,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Dragon Lee",
+   "gender": "M",
+   "base": 9,
+   "brand": "Raw"
+  },
+  {
+   "name": "Pete Dunne",
+   "gender": "M",
+   "base": 9,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Johnny Gargano",
+   "gender": "M",
+   "base": 9,
+   "brand": "Raw"
+  },
+  {
+   "name": "Shinsuke Nakamura",
+   "gender": "M",
+   "base": 9,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Je'Von Evans",
+   "gender": "M",
+   "base": 8,
+   "brand": "NXT"
+  },
+  {
+   "name": "Tama Tonga",
+   "gender": "M",
+   "base": 8,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Rusev",
+   "gender": "M",
+   "base": 8,
+   "brand": "Raw"
+  },
+  {
+   "name": "Nick Aldis",
+   "gender": "M",
+   "base": 8,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Chad Gable",
+   "gender": "M",
+   "base": 8,
+   "brand": "Raw"
+  },
+  {
+   "name": "Ludwig Kaiser",
+   "gender": "M",
+   "base": 7,
+   "brand": "Raw"
+  },
+  {
+   "name": "Tyler Bate",
+   "gender": "M",
+   "base": 7,
+   "brand": "NXT"
+  },
+  {
+   "name": "Big Cass",
+   "gender": "M",
+   "base": 7,
+   "brand": "Raw"
+  },
+  {
+   "name": "Axiom",
+   "gender": "M",
+   "base": 6,
+   "brand": "NXT"
+  },
+  {
+   "name": "Nathan Frazer",
+   "gender": "M",
+   "base": 6,
+   "brand": "NXT"
+  },
+  {
+   "name": "Grayson Waller",
+   "gender": "M",
+   "base": 6,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Talla Tonga",
+   "gender": "M",
+   "base": 6,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Ivar",
+   "gender": "M",
+   "base": 6,
+   "brand": "Raw"
+  },
+  {
+   "name": "Erik",
+   "gender": "M",
+   "base": 6,
+   "brand": "Raw"
+  },
+  {
+   "name": "Otis",
+   "gender": "M",
+   "base": 6,
+   "brand": "Raw"
+  },
+  {
+   "name": "The Miz",
+   "gender": "M",
+   "base": 6,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Baron Corbin",
+   "gender": "M",
+   "base": 6,
+   "brand": "NXT"
+  },
+  {
+   "name": "Josh Briggs",
+   "gender": "M",
+   "base": 5,
+   "brand": "NXT"
+  },
+  {
+   "name": "Tank Ledger",
+   "gender": "M",
+   "base": 5,
+   "brand": "Raw"
+  },
+  {
+   "name": "Charlie Dempsey",
+   "gender": "M",
+   "base": 5,
+   "brand": "NXT"
+  },
+  {
+   "name": "R-Truth",
+   "gender": "M",
+   "base": 5,
+   "brand": "Raw"
+  },
+  {
+   "name": "Akira Tozawa",
+   "gender": "M",
+   "base": 4,
+   "brand": "Raw"
+  },
+  {
+   "name": "Elton Prince",
+   "gender": "M",
+   "base": 4,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Shawn Spears",
+   "gender": "M",
+   "base": 4,
+   "brand": "NXT"
+  },
+  {
+   "name": "Danhausen",
+   "gender": "M",
+   "base": 4,
+   "brand": "NXT"
+  },
+  {
+   "name": "Brooks Jensen",
+   "gender": "M",
+   "base": 4,
+   "brand": "NXT"
+  },
+  {
+   "name": "Tavion Heights",
+   "gender": "M",
+   "base": 4,
+   "brand": "NXT"
+  },
+  {
+   "name": "Myles Borne",
+   "gender": "M",
+   "base": 4,
+   "brand": "NXT"
+  },
+  {
+   "name": "Kit Wilson",
+   "gender": "M",
+   "base": 3,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Rhea Ripley",
+   "gender": "F",
+   "base": 27,
+   "brand": "Raw"
+  },
+  {
+   "name": "Bianca Belair",
+   "gender": "F",
+   "base": 25,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Liv Morgan",
+   "gender": "F",
+   "base": 23,
+   "brand": "Raw"
+  },
+  {
+   "name": "Charlotte Flair",
+   "gender": "F",
+   "base": 22,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Becky Lynch",
+   "gender": "F",
+   "base": 22,
+   "brand": "Raw"
+  },
+  {
+   "name": "IYO SKY",
+   "gender": "F",
+   "base": 19,
+   "brand": "Raw"
+  },
+  {
+   "name": "Tiffany Stratton",
+   "gender": "F",
+   "base": 18,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Jade Cargill",
+   "gender": "F",
+   "base": 17,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Bayley",
+   "gender": "F",
+   "base": 16,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Stephanie Vaquer",
+   "gender": "F",
+   "base": 16,
+   "brand": "Raw"
+  },
+  {
+   "name": "Giulia",
+   "gender": "F",
+   "base": 15,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Nia Jax",
+   "gender": "F",
+   "base": 15,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Roxanne Perez",
+   "gender": "F",
+   "base": 14,
+   "brand": "NXT"
+  },
+  {
+   "name": "Asuka",
+   "gender": "F",
+   "base": 14,
+   "brand": "Raw"
+  },
+  {
+   "name": "Alexa Bliss",
+   "gender": "F",
+   "base": 14,
+   "brand": "Raw"
+  },
+  {
+   "name": "Naomi",
+   "gender": "F",
+   "base": 14,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Lyra Valkyria",
+   "gender": "F",
+   "base": 13,
+   "brand": "Raw"
+  },
+  {
+   "name": "Jordynne Grace",
+   "gender": "F",
+   "base": 12,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Raquel Rodriguez",
+   "gender": "F",
+   "base": 12,
+   "brand": "Raw"
+  },
+  {
+   "name": "Sol Ruca",
+   "gender": "F",
+   "base": 12,
+   "brand": "NXT"
+  },
+  {
+   "name": "Chelsea Green",
+   "gender": "F",
+   "base": 11,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Kelani Jordan",
+   "gender": "F",
+   "base": 10,
+   "brand": "NXT"
+  },
+  {
+   "name": "Jacy Jayne",
+   "gender": "F",
+   "base": 10,
+   "brand": "NXT"
+  },
+  {
+   "name": "Blake Monroe",
+   "gender": "F",
+   "base": 9,
+   "brand": "NXT"
+  },
+  {
+   "name": "Michin",
+   "gender": "F",
+   "base": 9,
+   "brand": "Raw"
+  },
+  {
+   "name": "Candice LeRae",
+   "gender": "F",
+   "base": 8,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Izzi Dame",
+   "gender": "F",
+   "base": 8,
+   "brand": "NXT"
+  },
+  {
+   "name": "Nikki Bella",
+   "gender": "F",
+   "base": 8,
+   "brand": "Raw"
+  },
+  {
+   "name": "Piper Niven",
+   "gender": "F",
+   "base": 7,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Jaida Parker",
+   "gender": "F",
+   "base": 7,
+   "brand": "NXT"
+  },
+  {
+   "name": "Lash Legend",
+   "gender": "F",
+   "base": 7,
+   "brand": "NXT"
+  },
+  {
+   "name": "Zaria",
+   "gender": "F",
+   "base": 7,
+   "brand": "NXT"
+  },
+  {
+   "name": "Kiana James",
+   "gender": "F",
+   "base": 7,
+   "brand": "NXT"
+  },
+  {
+   "name": "Ivy Nile",
+   "gender": "F",
+   "base": 7,
+   "brand": "NXT"
+  },
+  {
+   "name": "Brie Bella",
+   "gender": "F",
+   "base": 7,
+   "brand": "Raw"
+  },
+  {
+   "name": "Paige",
+   "gender": "F",
+   "base": 7,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Fallon Henley",
+   "gender": "F",
+   "base": 6,
+   "brand": "NXT"
+  },
+  {
+   "name": "Maryse",
+   "gender": "F",
+   "base": 6,
+   "brand": "Raw"
+  },
+  {
+   "name": "Lola Vice",
+   "gender": "F",
+   "base": 5,
+   "brand": "NXT"
+  },
+  {
+   "name": "Tatum Paxley",
+   "gender": "F",
+   "base": 5,
+   "brand": "NXT"
+  },
+  {
+   "name": "Lainey Reid",
+   "gender": "F",
+   "base": 5,
+   "brand": "NXT"
+  },
+  {
+   "name": "Maxxine Dupri",
+   "gender": "F",
+   "base": 4,
+   "brand": "Raw"
+  },
+  {
+   "name": "Tamina",
+   "gender": "F",
+   "base": 4,
+   "brand": "SmackDown"
+  },
+  {
+   "name": "Karmen Petrovic",
+   "gender": "F",
+   "base": 4,
+   "brand": "NXT"
+  },
+  {
+   "name": "Thea Hail",
+   "gender": "F",
+   "base": 4,
+   "brand": "NXT"
+  },
+  {
+   "name": "Wren Sinclair",
+   "gender": "F",
+   "base": 4,
+   "brand": "NXT"
+  },
+  {
+   "name": "B-Fab",
+   "gender": "F",
+   "base": 2,
+   "brand": "SmackDown"
+  }
+ ]
+}

@@ -8,6 +8,14 @@
     "test": "node tests/logic.test.mjs",
     "serve": "python3 -m http.server 8000",
     "wwe": "node scripts/wwe_scrape.mjs",
-    "wwe:images": "node scripts/wwe_images.mjs"
+    "wwe:images": "node scripts/wwe_images.mjs",
+    "banker": "node scripts/gen_banker.mjs",
+    "whothat": "node scripts/gen_whothat.mjs",
+    "audit:images": "node scripts/audit_images.mjs",
+    "images:fill": "node scripts/fill_images.mjs",
+    "facts:probe": "node scripts/facts_probe.mjs",
+    "images:fix": "node scripts/wwe_images.mjs --fix-only",
+    "facts": "node scripts/facts_pull.mjs",
+    "db": "node scripts/build_db.mjs"
   }
 }
