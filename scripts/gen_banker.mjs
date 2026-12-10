@@ -1,4 +1,4 @@
-// Builds fresh Banker's Board puzzles (one per day) from data/roster.json.  npm run banker [-- 90]
+// Builds fresh Deal or No Deal puzzles (one per day) from data/roster.json.  npm run banker [-- 90]
 // Same date -> same board for everyone (seeded). Top names stay near the top but jitter, and the pool is a different weighted draw every day.
 // A duo is ANY two people on TV (not a real team); its projection is the sum of the two singles. Mixed = one man + one woman.
 import fs from 'node:fs';
@@ -41,7 +41,7 @@ export function generate(date, people, n = 1) {
     { stageId: 'womens_singles', label: "Stage 2: Women's Singles", kind: 'single', ...singles('F') },
     { stageId: 'mens_duo', label: "Stage 3: Men's Tag / Duo", kind: 'duo', ...duos('M', 'M') },
     { stageId: 'mixed_duo', label: 'Stage 4: Mixed Tag / Duo', kind: 'duo', ...duos('M', 'F') }];
-  return { id: `bb-${date}`, date, title: "Daily TV Fantasy: Banker's Board", stages, scoringKey: { ...KEY }, boxScoreSource: 'Projections and box scores are SAMPLE numbers generated from data/roster.json; swap in real stats when you have them.' };
+  return { id: `bb-${date}`, date, title: "Daily TV Fantasy: Deal or No Deal", stages, scoringKey: { ...KEY }, boxScoreSource: 'Projections and box scores are SAMPLE numbers generated from data/roster.json; swap in real stats when you have them.' };
 }
 export const addDays = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 function main() {
@@ -49,6 +49,6 @@ function main() {
   const people = JSON.parse(fs.readFileSync(new URL('data/roster.json', ROOT), 'utf8')).people;
   const pf = new URL('data/puzzles.json', ROOT); const all = JSON.parse(fs.readFileSync(pf, 'utf8'));
   const start = '2026-12-06'; all.bankers_board = Array.from({ length: days }, (_, i) => generate(addDays(start, i), people));
-  fs.writeFileSync(pf, JSON.stringify(all)); console.log(`wrote ${days} Banker's Board days from ${start}`);
+  fs.writeFileSync(pf, JSON.stringify(all)); console.log(`wrote ${days} Deal or No Deal days from ${start}`);
 }
 if (process.argv[1]?.endsWith('gen_banker.mjs')) main();

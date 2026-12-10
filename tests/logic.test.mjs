@@ -179,8 +179,8 @@ test('embedFor: youtube / direct video only', () => {
   assert.equal(t5.embedFor('https://youtu.be/dQw4w9WgXcQ').kind, 'youtube'); assert.equal(t5.embedFor('https://x.com/a.mp4').kind, 'video');
   assert.equal(t5.embedFor('javascript:alert(1)'), null); assert.equal(t5.embedFor(''), null);
 });
-test('guess the wrestler: stacked clues, AI pacing, points by hint', () => {
-  for (const p of D.two_column_sort) { assert.ok(p.clues.length >= 5 && p.answer); assert.ok(tc.aiSolveRound(p) >= 4 && tc.aiSolveRound(p) <= p.clues.length); }
+test('guess the wrestler: stacked clues, no AI, points by hint', () => {
+  for (const p of D.two_column_sort) assert.ok(p.clues.length >= 5 && p.answer);
   const p = D.two_column_sort[0]; let st = tc.createState();
   assert.equal(tc.visibleClues(p, st).length, 1);
   assert.equal(tc.submit(p, st, 'Hulk Hogan').type, 'wrong'); assert.equal(st.round, 2); assert.equal(tc.visibleClues(p, st).length, 2);
@@ -189,17 +189,22 @@ test('guess the wrestler: stacked clues, AI pacing, points by hint', () => {
   assert.equal(tc.submit(p, st, 'hhh').type, 'correct'); assert.equal(st.pts, 70); assert.equal(st.winner, 'you');
   const o = tc.buildOutcome(p, st); assert.ok(o.win); assert.equal(o.points, 70);
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(tc.pointsForRound), [100, 85, 70, 55, 40, 25, 10]);
-  // AI: wild early, never right before its solve round, right at it
-  for (const q of D.two_column_sort) { for (let r = 1; r < tc.aiSolveRound(q); r++) assert.equal(tc.aiGuess(q, r).correct, false); assert.equal(tc.aiGuess(q, tc.aiSolveRound(q)).correct, true); }
-  // Player guessing on the AI's solve round still wins (player goes first)
-  st = tc.createState(); while (st.round < tc.aiSolveRound(p)) tc.skip(p, st);
-  assert.equal(tc.submit(p, st, 'Triple H').type, 'correct');
-  // Skipping all the way: AI wins at its round
+  // Skipping to the end with no right answer: nobody wins, 0 points
   st = tc.createState(); let g = 0; while (!st.over && g++ < 20) tc.skip(p, st);
-  assert.equal(st.winner, 'ai'); assert.equal(tc.buildOutcome(p, st).win, false);
+  assert.equal(st.winner, 'none'); assert.equal(tc.buildOutcome(p, st).win, false); assert.equal(st.round, tc.maxRounds(p));
+  assert.equal(tc.aiGuess, undefined);
 });
 
 // ---------- Draft Grid ----------
+test('draft grid: real answers the player types are recognised (Jey Uso, Mick Foley, Big Show, The Miz, nicknames, last names)', () => {
+  const p = D.draft_grid[0]; const st = dg.createState(p, 'easy');
+  assert.equal(dg.guess(p, st, 0, 'jey uso').type, 'hit'); // RR x TAG
+  assert.equal(dg.guess(p, st, 6, 'Mankind').type, 'hit'); // WWE x TAG via alias (Mick Foley)
+  assert.equal(dg.guess(p, st, 7, 'the big show').type, 'hit'); // WWE x IC
+  assert.equal(dg.guess(p, st, 4, 'miz').type, 'hit'); // MITB x IC
+  assert.equal(dg.lookup(p, 'Orton').idx, p.pool.findIndex((e) => e.name === 'Randy Orton'));
+  assert.equal(dg.lookup(p, 'stone cold').idx, p.pool.findIndex((e) => e.name === 'Stone Cold Steve Austin'));
+});
 test('draft grid: every cell solvable, elimination, scoring', () => {
   const p = D.draft_grid[0];
   for (let c = 0; c < 9; c++) assert.ok(dg.validNames(p, c).length >= 3, `cell ${c}`);
@@ -273,9 +278,9 @@ test('deep cuts: 7 questions, 25s, tier points, impact depth', () => {
 });
 
 // ---------- Higher or Lower ----------
-test('higher or lower: 20 matchups, winner stays on its side, first miss recorded', () => {
+test('higher or lower: 10 matchups, winner stays on its side, first miss recorded', () => {
   const p = D.higher_lower[0]; assert.equal(p.contenders.length, 21);
-  const st = hl.createState(p); assert.equal(st.total, 20);
+  const st = hl.createState(p); assert.equal(st.total, 10);
   const seen = new Set(); let guard = 0;
   while (!st.over && guard++ < 30) {
     const { left, right } = hl.matchup(st); seen.add(left); seen.add(right);
@@ -288,9 +293,9 @@ test('higher or lower: 20 matchups, winner stays on its side, first miss recorde
       if (r.winnerSide === 'left') { assert.equal(st.left, left); assert.notEqual(st.right, right); } else { assert.equal(st.right, right); assert.notEqual(st.left, left); }
     }
   }
-  assert.equal(seen.size, 21); assert.equal(st.results.length, 20); assert.equal(st.firstMiss, 9);
+  assert.equal(seen.size, 11); assert.equal(st.results.length, 10); assert.equal(st.firstMiss, 9);
   const o = hl.buildOutcome(p, st);
-  assert.equal(o.summary, '19/20 · Streak broke on #9'); assert.match(o.grid.join(''), /💥/); assert.equal(o.grid.length, 2);
+  assert.equal(o.summary, '9/10 · Streak broke on #9'); assert.match(o.grid.join(''), /💥/); assert.equal(o.grid.length, 1);
   assert.equal(hl.pick(p, st, 0).type, 'over');
 });
 
@@ -393,6 +398,9 @@ test('ring golf: scale divisor, +10 cap, uncapped option, 3/6/9 rounds', () => {
 });
 
 // ---------- Name That Theme ----------
+test('name that theme: clip length by tier (6/5/4/3 seconds)', () => {
+  assert.deepEqual(nt.CLIP_SECONDS, { Easy: 6, Medium: 5, Hard: 4, Extreme: 3 }); assert.equal(nt.clipSecondsFor({ tier: 'Hard' }), 4);
+});
 test('name that theme: 4 tiers, one song each, answers, scoring', () => {
   const p = D.name_that_theme[0]; const tracks = D._shared.theme_tracks; assert.equal(p.countdownSeconds, 3); assert.ok(tracks.length >= 40 && D.name_that_theme.length >= 12); assert.ok(tracks.every((r) => !r.audioUrl && 'videoUrl' in r && 'startSec' in r));
   const r = nt.dailyRounds(p, D._shared); assert.deepEqual(r.map((x) => x.tier), ['Easy', 'Medium', 'Hard', 'Extreme']); assert.deepEqual(r, nt.dailyRounds(p, D._shared));
@@ -435,13 +443,13 @@ test('manifest copy: names, blurbs, categories', () => {
   assert.equal(by.keepcut.blurb, 'Blind picks, one card at a time. Keep or cut.'); assert.equal(by.keepcut.rules.length, 2);
   assert.ok(!JSON.stringify(by.keepcut).match(/deep|fills up/i));
   assert.equal(by.auction.blurb, 'Head-to-head $20 bidding war.'); assert.equal(by.scoretarget.blurb, 'Hit the target stat without going over, or you bust.');
-  assert.equal(by.twocolumn.blurb, 'Guess the wrestler in as few hints as possible. You vs. AI.');
-  assert.equal(by.higherlower.blurb, 'How many can you guess correctly?'); assert.equal(by.banker.blurb, 'Deal or No Deal. Beat the banker, build a roster.');
-  assert.equal(by.golf.blurb, 'Guess 5 numbers. Lowest total score wins.'); assert.equal(by.theme.blurb, '4 themes, Easy to Extreme. Hear 4 seconds, name the star.');
+  assert.equal(by.twocolumn.blurb, 'Guess the wrestler in as few hints as possible.');
+  assert.equal(by.higherlower.blurb, 'How many can you guess correctly?'); assert.equal(by.banker.blurb, "Beat the Banker's offers and build a roster.");
+  assert.equal(by.golf.blurb, 'Guess 5 numbers. Lowest total score wins.'); assert.equal(by.theme.blurb, '4 themes, Easy to Extreme. Hear 3 to 6 seconds, name the star.');
   assert.equal(by.draftgrid.blurb, 'Can you complete the 3x3 grid? Rarer picks score more.'); assert.equal(by.whothat.blurb, 'A black silhouette lights up one body part per wrong guess.');
   const cats = { draft: ['keepcut', 'auction', 'banker', 'twocolumn'], trivia: ['whothat', 'tieredquiz', 'ladder', 'theme'], stat: ['draftgrid', 'scoretarget', 'higherlower', 'golf'] };
   for (const [c, ids] of Object.entries(cats)) for (const id of ids) assert.equal(by[id].category, c, id);
-  assert.deepEqual(rg.HOLE_OPTIONS, [5, 9]);
+  assert.deepEqual(rg.HOLE_OPTIONS, [5]);
 });
 test('portrait fallback + clip links', () => {
   assert.equal(monogram('John Cena'), 'JC'); assert.equal(monogram('Edge'), 'E'); assert.equal(monogram('Stone Cold Steve Austin'), 'SA'); assert.equal(monogram(''), '?');
@@ -490,14 +498,14 @@ test('wwe scraper helpers parse links, brand, name, image', () => {
 });
 
 test('wwe image saver: paths, folders, map rewrite', () => {
-  assert.equal(wi.fileName('Bron-Breakker'), 'bron-breakker.png'); assert.equal(wi.urlPath('portraits 2', 'a'), 'img/portraits%202/a.png'); assert.equal(wi.urlPath('portraits-3', 'a'), 'img/portraits-3/a.png');
+  assert.equal(wi.fileName('Bron-Breakker'), 'bron-breakker.png'); assert.equal(wi.urlPath('portraits 2', 'a'), 'portraits%202/a.png'); assert.equal(wi.urlPath('portraits-3', 'a'), 'portraits-3/a.png');
   assert.ok(wi.isPortraitFolder('portraits 2') && !wi.isPortraitFolder('other'));
   assert.equal(wi.pickBatchFolder({}), 'portraits-3'); assert.equal(wi.pickBatchFolder({ 'portraits-3': 90 }), 'portraits-4'); assert.equal(wi.pickBatchFolder({ 'portraits-3': 89 }), 'portraits-3');
   const people = [{ slug: 'a', name: 'A', image: 'https://x/a.png', groups: ['Current Superstars'], brands: [] }, { slug: 'b', name: 'B', image: 'https://x/b.png', groups: ['WWE Alumni'], brands: [] }, { slug: 'c', name: 'C', image: '', groups: ['Current Superstars'], brands: [] }];
   assert.deepEqual(wi.wanted(people).map((p) => p.slug), ['a']); assert.deepEqual(wi.wanted(people, true).map((p) => p.slug), ['a', 'b']);
-  const found = new Map([['a', 'img/portraits%202/a.png'], ['b', 'img/portraits-3/b.png']]);
+  const found = new Map([['a', 'portraits%202/a.png'], ['b', 'portraits-3/b.png']]);
   const r = wi.rewriteMap({ a: 'img/portraits/a.png', 'a alias': 'https://x/a.png', b: 'https://x/b.png', z: 'https://x/z.png' }, people, found);
-  assert.equal(r.changed, 3); assert.equal(r.map.a, 'img/portraits%202/a.png'); assert.equal(r.map['a alias'], 'img/portraits%202/a.png'); assert.equal(r.map.b, 'img/portraits-3/b.png'); assert.equal(r.map.z, 'https://x/z.png');
+  assert.equal(r.changed, 3); assert.equal(r.map.a, 'portraits%202/a.png'); assert.equal(r.map['a alias'], 'portraits%202/a.png'); assert.equal(r.map.b, 'portraits-3/b.png'); assert.equal(r.map.z, 'https://x/z.png');
 });
 
 
@@ -523,7 +531,7 @@ test("who's that wrestler: silhouette levels, points per guess, reveal flow", ()
   const ok = wt.submit(p, st, 'rhodes'); assert.equal(ok.type, 'correct'); assert.equal(ok.pts, 8); assert.equal(wt.submit(p, st, 'cody').type, 'wait');
   assert.ok(wt.next(p, st)); assert.deepEqual(st.wrong, []); assert.equal(wt.level(st), 0);
   for (let i = 0; i < 5; i++) assert.equal(wt.submit(p, st, `no${i}`).type, 'wrong'); assert.equal(wt.level(st), 5); assert.equal(wt.submit(p, st, 'no6').type, 'miss');
-  assert.deepEqual(wt.partOrder('Cody Rhodes'), wt.partOrder('Cody Rhodes')); const po = wt.partOrder('Rhea Ripley'); assert.deepEqual(new Set(po.slice(0, 3)), new Set(['eyes', 'mouth', 'hair'])); assert.deepEqual(new Set(po.slice(3)), new Set(['armL', 'armR'])); assert.ok(po.every((k) => wt.PARTS[k]));
+  assert.deepEqual(wt.partOrder('Cody Rhodes'), wt.partOrder('Cody Rhodes')); const po = wt.partOrder('Rhea Ripley'); assert.deepEqual(new Set(po.slice(0, 2)), new Set(['armL', 'armR'])); assert.deepEqual(po.slice(2), ['torso', 'hair', 'mouth']); assert.ok(po.every((k) => wt.PARTS[k]));
   wt.next(p, st); assert.ok(st.over); const o = wt.buildOutcome(p, st); assert.equal(o.score, 8); assert.equal(o.max, 40); assert.equal(o.grid[0], '🟧⬛');
   const st2 = wt.createState(); assert.equal(wt.submit(p, st2, 'cody rhodes').pts, 20); assert.equal(wt.submit({ ...p }, wt.createState(), 'cody rodes').type, 'correct');
 });
@@ -535,8 +543,8 @@ test("who's that wrestler data: 5 rounds a day, names in the roster, no repeats 
 });
 test("image audit counts people and pictures and flags gaps", async () => {
   const { audit } = await import('../scripts/audit_images.mjs');
-  const r = audit([{ name: 'Cody Rhodes' }, { name: 'Cody Rhodes' }, { name: 'Bret Hart' }, { name: 'Sid' }, { name: 'Nobody' }], { 'cody rhodes': 'img/portraits%202/cody.png', 'bret hart': 'https://www.wwe.com/a.png', sid: 'img/portraits-3/gone.png' }, new Set(['img/portraits 2/cody.png', 'img/portraits-3/extra.png']));
-  assert.equal(r.people, 4); assert.deepEqual(r.local, ['Cody Rhodes']); assert.deepEqual(r.remote, ['Bret Hart']); assert.deepEqual(r.broken, ['Sid']); assert.deepEqual(r.none, ['Nobody']); assert.deepEqual(r.orphans, ['img/portraits-3/extra.png']); assert.equal(r.ok, false);
+  const r = audit([{ name: 'Cody Rhodes' }, { name: 'Cody Rhodes' }, { name: 'Bret Hart' }, { name: 'Sid' }, { name: 'Nobody' }], { 'cody rhodes': 'portraits-2/cody.png', 'bret hart': 'https://www.wwe.com/a.png', sid: 'portraits-3/gone.png' }, new Set(['portraits-2/cody.png', 'portraits-3/extra.png']));
+  assert.equal(r.people, 4); assert.deepEqual(r.local, ['Cody Rhodes']); assert.deepEqual(r.remote, ['Bret Hart']); assert.deepEqual(r.broken, ['Sid']); assert.deepEqual(r.none, ['Nobody']); assert.deepEqual(r.orphans, ['portraits-3/extra.png']); assert.equal(r.ok, false);
 });
 test("event result parser reads winners, losers and title matches", async () => {
   const { parseResults } = await import('../scripts/facts_probe.mjs');
@@ -545,9 +553,9 @@ test("event result parser reads winners, losers and title matches", async () => 
 });
 test("image map rebuild: 'The Miz' is found, and entries pointing at missing files are repointed", async () => {
   const { rebuildMap } = await import('../scripts/wwe_images.mjs');
-  const found = new Map([['the-miz', 'img/portraits-8/the-miz.png'], ['big-e', 'img/portraits-4/big-e.png']]);
-  const { map } = rebuildMap({ 'the miz': 'https://x/miz.png', 'big e': 'img/portraits%202/big-e.png' }, [{ name: 'The Miz', slug: 'the-miz' }, { name: 'Big E', slug: 'big-e' }], found);
-  assert.equal(map.miz, 'img/portraits-8/the-miz.png'); assert.equal(map['big e'], 'img/portraits-4/big-e.png');
+  const found = new Map([['the-miz', 'portraits-8/the-miz.png'], ['big-e', 'portraits-4/big-e.png']]);
+  const { map } = rebuildMap({ 'the miz': 'https://x/miz.png', 'big e': 'portraits%202/big-e.png' }, [{ name: 'The Miz', slug: 'the-miz' }, { name: 'Big E', slug: 'big-e' }], found);
+  assert.equal(map.miz, 'portraits-8/the-miz.png'); assert.equal(map['big e'], 'portraits-4/big-e.png');
 });test("fact parsers: infobox, event results, championship reigns", async () => {
   const L = await import('../scripts/facts_lib.mjs');
   const f = L.wrestlerFromInfobox('{{Infobox professional wrestler\n| birth_date = {{birth date and age|1985|6|30}}\n| birth_place = [[Marietta, Georgia]], U.S.\n| height = {{height|ft=6|in=1}}\n| debut = 2006<ref>x</ref>\n| trainer = {{plainlist|\n* [[Dusty Rhodes]]\n* [[Dustin Rhodes]]\n}}\n}}');
@@ -574,5 +582,16 @@ test("image map rebuild: 'The Miz' is found, and entries pointing at missing fil
   assert.equal(out.facts.filter((x) => x.type === 'trainer' && x.w === 'cody-rhodes').length, 2);
   assert.equal(out.facts.some((x) => x.w === 'bad-data' && x.type === 'born_year'), false); assert.ok(out.report.conflicts >= 1); assert.equal(out.matches.length, 1);
   assert.equal(out.report.events.inScope1985to2026, 1); assert.ok(out.wrestlers.find((w) => w.id === 'cody-rhodes').fame === 100);
+});test("event matching: aliases, ring-name tags, no guessing on shared names, year from the title, countries are not compared", async () => {
+  const { buildDb } = await import('../scripts/build_db.mjs');
+  const m = (w, l) => ({ winners: w, losers: l, titleMatch: false, stipulation: '' });
+  const out = buildDb({
+    superstars: [{ name: 'Big E', slug: 'big-e', brands: [], groups: [] }, { name: '"Stone Cold" Steve Austin', slug: 'stone-cold', brands: [], groups: [] }, { name: 'Sid', slug: 'sid', brands: [], groups: [] }, { name: 'Sid Eudy', slug: 'sid-eudy', brands: [], groups: [] }],
+    roster: [], people: { 'Big E': { title: 'Big E (wrestler)', qid: 'Q9', aliases: ['Big E'] }, '"Stone Cold" Steve Austin': { title: 'Steve Austin', qid: 'Q8', aliases: ['Stone Cold Steve Austin'] }, Sid: { title: 'Sid Eudy', qid: 'Q7', aliases: ['Sid'] }, 'Sid Eudy': { title: 'Sid Eudy', qid: 'Q7', aliases: [] }, 'Bret Hart': { title: 'Bret Hart', qid: 'Q5', extra: true, aliases: [] } },
+    infobox: { 'Bret Hart': { birthPlace: 'Calgary, Alberta, Canada' } }, wikidata: { Q5: { gender: 'M', born: null, country: 'Q16', place: null } }, labels: { Q16: 'Canada' },
+    titles: {}, events: { 'Armageddon (1999)': { date: null, matches: [m(['Big E (wrestler)'], ['Stone Cold Steve Austin']), m(['Bret Hart'], ['Pinfall'])] }, 'WrestleMania XL': { date: 'August 2, 2025'.length ? '2024-04-07' : null, matches: [m(['Sid'], ['Big E'])] } } });
+  assert.equal(out.matches.length, 3); assert.deepEqual([out.matches[0].winners, out.matches[0].losers], [['big-e'], ['stone-cold']]); assert.deepEqual(out.matches[1].winners, ['bret-hart']);
+  assert.ok(out.wrestlers.find((w) => w.id === 'bret-hart' && w.ext)); assert.equal(out.facts.find((x) => x.w === 'bret-hart' && x.type === 'birth_country').value, 'Canada'); assert.equal(out.report.conflicts, 0);
+  assert.ok(out.matches[2].winners.length <= 1); assert.equal(out.report.events.inScope1985to2026, 2);
 });
 console.log(`\n${n} tests passed`);

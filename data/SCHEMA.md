@@ -81,7 +81,7 @@ Up to 20 matchups from a seeded shuffle. The winner stays on its own side (left 
 Two modes, chosen before the first guess: **Normal · Easy** (unlimited guesses, Give up reveals the rest) and **Hard · Extreme** (5 wrong guesses ends it and reveals the rest; no Give up). Score = 1 point per correct slot, +5 bonus when all slots are filled (max entries + 5). RingPoints = score ÷ max × 100. Every finished board counts toward the daily streak.
 
 
-## bankers_board (Banker's Board)
+## bankers_board (Deal or No Deal)
 Every pool/offer entry also carries `box` (the actual weekly TV box score, per show: `{Raw|NXT|SmackDown: {appearances, promos, finishers, wins, titleDefenses, titleWins, losses}}`) and `actualPts` (must equal the key applied to `box`; tests check). `weeklyFantasyPts` stays the PROJECTION shown on the cards; it carries ONE DECIMAL so ties are rare. A duo card is just two people (a real team is not required): its projection is the SUM of its members' single projections (men/men, or man+woman for the mixed stage). Scoring key (puzzle `scoringKey`): +2 appearance, +1.5 promo, +2 finisher, +5 win, +6 title defense, +10 title win, -2 pin/DQ loss. After four stages the player can Simulate Weekly TV Slate to see actual box scores against the Banker's lineup (best projected card per stage the player did not take). The shipped boxes are SAMPLE data (`boxScoreSource`); replace them with real stats each week.
 ```jsonc
 { "id": "bb-week-001", "title": "…", "stages": [
@@ -93,7 +93,7 @@ Every pool/offer entry also carries `box` (the actual weekly TV box score, per s
 Order of stages: men's singles, women's singles, men's tag / duo, mixed tag / duo. `weeklyFantasyPts` is the projected weekly score (TV time, finishers hit, promos, crowd reaction) and is the author's estimate. Each stage is a 12-card board: hold one card, flip 4, 3, 2 and 1 more with a Banker call after each round (the unused offer nearest the rounded average of the cards left). With 2 cards left and every call declined: Keep or Swap. Anyone whose name appears in `members` of an earlier pick is removed from later pools and offers, so keep a few spare cards (duo pools of 15-20). Gold, silver and bronze badges are by rank on the board. Card backs show the stage's point range; the Remaining Options list shows every projected score still in play.
 
 
-## ring_golf (Ring Golf)
+## ring_golf (Wrestle Golf)
 `{id, date, title, maxPenaltyPerHole?, holes[]}`. Hole: `{hole, prompt, type:"number", target, unit, scaleDivisor?, subject?:{name, imageUrl}}`. Strokes = `round(|guess - target| / (scaleDivisor || 1))`, with no cap unless `maxPenaltyPerHole` is set. Players choose 5 holes (default) or 9 (the first N holes). Points = 100 x (1 - strokes / (holes x 10)), clamped 0-100. `subject.imageUrl` shows a portrait in the scorecard header (blank = monogram). An exact guess (0) fires the pyro flash. The AI golfer is seeded by puzzle id. Challenge links carry the player's guesses so the buddy's card shows beside yours (`detail` = `count:guess,guess,...`).
 
 ## name_that_theme (Name That Theme)
@@ -119,5 +119,9 @@ RingPoints are each board's 0 to 100 score. RingRating is the average of today's
 
 
 
-## Banker's Board daily generator
+## Deal or No Deal daily generator
 `data/roster.json` lists only people on TV now (`name, gender M|F, base projection, brand`). `npm run banker [-- DAYS]` (scripts/gen_banker.mjs) writes one seeded puzzle per day into `bankers_board` (default 60 days from 2026-12-06): stars are weighted to appear more but projections jitter +-22% daily, duos are ANY two people (men/men, man+woman) and project the sum of the two singles, duo pools hold 16 (+6 offers) so exclusions never starve a board. Box scores are generated samples that follow the scoring key.
+
+
+## Draft Grid pool (generated)
+`draft_grid[].pool` is rebuilt by `node scripts/gen_grid.mjs` from the pulled title histories (`build/facts/titles.json`: WWE, Intercontinental, United States, World Tag Team) plus curated Royal Rumble, Money in the Bank and extra WWF/WWE tag-title lists. `pickPct` for names outside the original 15 is an estimate from how many categories they fit. Any wrestler with a portrait entry is a known name: if they do not fit the cell they count as a wrong guess, not "not recognised". Replace the curated lists with pulled facts once the facts run covers Rumble/MITB.

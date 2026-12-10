@@ -29,8 +29,8 @@ Answer points are frozen when the day is published. Rarity points: fame percenti
 ## 4. Games
 - **Guess the Wrestler:** 6 clues ordered by how many wrestlers share each fact. Clue 1 is very broad (almost nobody gets it), clues 2-4 narrow the field, clue 5 lets most fans solve it, clue 6 makes it unmistakable. A check rejects any puzzle whose six clues do not leave exactly one wrestler. Only wrestlers with 6+ usable facts qualify; the extractor was widened (infobox, Wikidata, WWE.com groups and brands, title counts, event counts) to get hundreds there.
 - **Grid:** 6 categories a day, from templates times parameters. Answer sets are computed from the tables so any correct typed answer counts. Rare single-answer edge cases are flagged on purpose.
-- **Target Snipe** (was Score / Target): "Hit the target stat without going over, or you bust." One cumulative target a day across men, women and tag teams.
-- **Deep Cuts** 7 a day, **Higher or Lower** 10 matchups, **Ladder** 1 question with 10+ answers, **Ring Golf** 5 questions scored by plain difference, **Name That Theme** 4 songs a day, **Banker's Board** and **Who's That Wrestler?** need no question bucket.
+- **Tag Team Snipe** (was Score / Target): "Hit the target stat without going over, or you bust." One cumulative target a day across men, women and tag teams.
+- **Deep Cuts** 7 a day, **Higher or Lower** 10 matchups, **Ladder** 1 question with 10+ answers, **Wrestle Golf** 5 questions scored by plain difference, **Name That Theme** 4 songs a day, **Deal or No Deal** and **Who's That Wrestler?** need no question bucket.
 - **Events:** question scope is major PPVs and PLEs from the WrestleMania I era (1985) through 2026. Weekly TV is not covered.
 
 ## 5. Scheduler (random but tracked, 30-day cooldown)

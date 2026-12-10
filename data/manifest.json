@@ -34,33 +34,16 @@
    "category": "draft"
   },
   {
-   "id": "whothat",
-   "dataKey": "who_that",
-   "title": "Who's That Wrestler?",
-   "icon": "🕵️",
-   "status": "live",
-   "blurb": "A black silhouette lights up one body part per wrong guess.",
-   "rules": [
-    "Five mystery wrestlers a day, from easy to hard.",
-    "The picture starts as a pure black silhouette. Every wrong guess lights up one more body part.",
-    "You get 6 guesses. Points shrink with each one: 20, 16, 12, 8, 5, 3. Miss all six and the wrestler is revealed.",
-    "A brand hint appears after guess 3.",
-    "Typos of one letter are forgiven; a last name alone works for most."
-   ],
-   "category": "trivia"
-  },
-  {
    "id": "twocolumn",
    "dataKey": "two_column_sort",
    "title": "Guess the Wrestler",
    "icon": "🕵️",
    "status": "live",
-   "blurb": "Guess the wrestler in as few hints as possible. You vs. AI.",
+   "blurb": "Guess the wrestler in as few hints as possible.",
    "rules": [
     "Clues are stacked, broadest first. Each round adds a sharper one.",
-    "Guess or take the next hint. Wrong guesses cost a round.",
-    "The AI guesses too: wild early, sharper by hint 4 or 5. You go first each round.",
-    "Fewer hints = more points (100 down to 10)."
+    "Guess or take the next hint. A wrong guess uses up a round.",
+    "Fewer hints = more points (100 down to 25)."
    ],
    "category": "draft"
   },
@@ -82,7 +65,7 @@
   {
    "id": "scoretarget",
    "dataKey": "score_target",
-   "title": "Target Snipe",
+   "title": "Tag Team Snipe",
    "icon": "🎯",
    "status": "live",
    "blurb": "Hit the target stat without going over, or you bust.",
@@ -138,12 +121,28 @@
    "category": "trivia"
   },
   {
+   "id": "whothat",
+   "dataKey": "who_that",
+   "title": "Who's That Wrestler?",
+   "icon": "🕵️",
+   "status": "live",
+   "blurb": "A black silhouette lights up one body part per wrong guess.",
+   "rules": [
+    "Five mystery wrestlers a day, from easy to hard.",
+    "The picture starts as a pure black silhouette. Every wrong guess lights up one more body part.",
+    "You get 6 guesses. Points shrink with each one: 20, 16, 12, 8, 5, 3. Miss all six and the wrestler is revealed.",
+    "A brand hint appears after guess 3.",
+    "Typos of one letter are forgiven; a last name alone works for most."
+   ],
+   "category": "trivia"
+  },
+  {
    "id": "banker",
    "dataKey": "bankers_board",
-   "title": "Banker's Board",
+   "title": "Deal or No Deal",
    "icon": "🏦",
    "status": "live",
-   "blurb": "Deal or No Deal. Beat the banker, build a roster.",
+   "blurb": "Beat the Banker's offers and build a roster.",
    "rules": [
     "Four weekly stages: Men's Singles, Women's Singles, Men's Tag / Duo, Mixed Tag / Duo. Each is a 12-card board.",
     "Pick a card to hold, then flip 4, 3, 2 and 1 more. The Banker calls after each round with an offer near the average of what's left.",
@@ -155,11 +154,11 @@
   {
    "id": "golf",
    "dataKey": "ring_golf",
-   "title": "Ring Golf",
+   "title": "Wrestle Golf",
    "icon": "⛳",
    "status": "live",
    "blurb": "Guess 5 numbers. Lowest total score wins.",
-   "rules": "Pick 5 holes (daily) or 9. Guess each number. Your score on a hole is how far off you are, with no cap. An exact guess is a hole-in-one and sets off the pyro. Lowest total beats the AI.",
+   "rules": "Five holes every round. Guess each number. Your score on a hole is how far off you are, with no cap. An exact guess is a hole-in-one and sets off the pyro. Lowest total beats the AI.",
    "category": "stat"
   },
   {
@@ -168,7 +167,7 @@
    "title": "Name That Theme",
    "icon": "🎵",
    "status": "live",
-   "blurb": "4 themes, Easy to Extreme. Hear 4 seconds, name the star.",
+   "blurb": "4 themes, Easy to Extreme. Hear 3 to 6 seconds, name the star.",
    "rules": "One song per tier: Easy, Medium, Hard, Extreme. Tap play, watch the 3-2-1 countdown, hear a short clip, then type the superstar. Harder tiers are worth more.",
    "category": "trivia"
   }

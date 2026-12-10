@@ -1,4 +1,4 @@
-// Ring Golf — a 5-hole daily round (or 9). Guess the number; each hole scores the exact difference (scaled by the hole's divisor, no cap).
+// Wrestle Golf — a fixed 5-hole daily round. Guess the number; each hole scores the exact difference (scaled by the hole's divisor, no cap).
 // Lowest total wins. You play against an AI golfer; in a Challenge a Buddy link your buddy's card appears beside yours.
 import { h } from '../core/dom.js';
 import { clamp } from '../core/rating.js';
@@ -7,7 +7,7 @@ import { portrait } from '../core/portrait.js';
 import { pyro } from '../core/fx.js';
 
 // ---------- pure logic (unit-tested) ----------
-export const HOLE_OPTIONS = [5, 9];
+export const HOLE_OPTIONS = [5]; // fixed 5-hole round (no 9-hole option)
 export const DEFAULT_HOLES = 5;
 export const capOf = (p) => (Number.isFinite(p.maxPenaltyPerHole) ? p.maxPenaltyPerHole : null); // optional; the daily data sets none
 
@@ -78,16 +78,7 @@ export default {
     const body = h('div', { class: 'rg' });
     el.replaceChildren(body);
 
-    function chooser() {
-      if (buddy) { start(buddy.count); return; } // a challenge is played over the same holes
-      let pick = sizes.includes(DEFAULT_HOLES) ? DEFAULT_HOLES : sizes[0];
-      const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Round length' });
-      const paint = () => seg.replaceChildren(...sizes.map((n) => h('button', { type: 'button', class: `seg-btn${n === pick ? ' on' : ''}`, onClick: () => { pick = n; paint(); } }, `${n} Holes`)));
-      paint();
-      body.replaceChildren(h('p', { class: 'prompt' }, p.title),
-        h('p', { class: 'muted small' }, 'Guess each number. Your score on a hole is how far off you are (the exact difference). Zero is a hole-in-one. Lowest total wins. No cap on a bad hole.'),
-        seg, h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn primary big', onClick: () => start(pick) }, '⛳ Tee off')));
-    }
+    function chooser() { start(buddy ? buddy.count : DEFAULT_HOLES); } // always 5 holes; no length picker
 
     function start(count) {
       const st = createState(p, count);
@@ -121,7 +112,7 @@ export default {
         const hole = p.holes[Math.min(i, count - 1)];
         sheet.replaceChildren(scorecard());
         if (!st.over) {
-          card.replaceChildren(h('h3', null, `Hole ${hole.hole}`), h('p', { class: 'prompt' }, hole.prompt), h('p', { class: 'muted small' }, `Unit: ${hole.unit || 'number'}`));
+          card.replaceChildren(h('div', { class: 'rg-holehead' }, hole.subject && hole.subject.name ? portrait({ name: hole.subject.name, imageUrl: hole.subject.imageUrl }, 'mini') : null, h('h3', null, `Hole ${hole.hole}`)), h('p', { class: 'prompt' }, hole.prompt), h('p', { class: 'muted small' }, `Unit: ${hole.unit || 'number'}`));
         } else card.replaceChildren();
       }
 

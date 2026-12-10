@@ -1,6 +1,8 @@
 // Deep Cuts — 7 questions, 25 seconds each, free-text answers. The rarer the answer you name, the more it scores:
 // none/wrong 0 · Jobber 10 · Opener 30 · Midcard 60 · Main Event 85 · Hall of Fame 100 (700 max).
+import { machoSay } from '../core/macho.js';
 import { h } from '../core/dom.js';
+import { portrait } from '../core/portrait.js';
 import { findEntry } from '../core/match.js';
 
 export const TIER_POINTS = { Jobber: 10, Opener: 30, Midcard: 60, 'Main Event': 85, 'Hall of Fame': 100 };
@@ -60,8 +62,15 @@ export default {
     const qBox = h('div', { class: 'dc-q' });
     const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', placeholder: 'Type your answer', 'aria-label': 'Your answer' });
     const form = h('form', { class: 'guess-form' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Lock in'));
-    const mat = h('div', { class: 'dc-mat', 'aria-hidden': 'true' }, h('div', { class: 'dc-track' }, h('div', { class: 'dc-body' }, '🤼'), h('div', { class: 'dc-ripple' })),
-      h('div', { class: 'dc-scale' }, ...['100', '85', '60', '30', '10'].map((n) => h('span', null, n))));
+    const ring = h('div', { class: 'dc-ring', 'aria-hidden': 'true' });
+    ring.innerHTML = `<i class="rope r1"></i><i class="rope r2"></i><i class="rope r3"></i><div class="dc-w l"><svg viewBox="0 0 64 110" aria-hidden="true"><g class="bob"><circle cx="30" cy="14" r="11" fill="#e8b98a"/><rect x="14" y="27" width="32" height="38" rx="9" fill="#f43f5e"/><rect x="16" y="64" width="13" height="38" rx="5" fill="#e8b98a"/><rect x="31" y="64" width="13" height="38" rx="5" fill="#e8b98a"/><rect x="14" y="62" width="32" height="14" rx="4" fill="#111"/><path class="arm" d="M42 34 L62 28" stroke="#e8b98a" stroke-width="9" stroke-linecap="round" fill="none"/><path class="arm" d="M42 44 L62 38" stroke="#e8b98a" stroke-width="9" stroke-linecap="round" fill="none"/></g></svg></div><div class="dc-w r"><svg viewBox="0 0 64 110" aria-hidden="true"><g class="bob"><circle cx="30" cy="14" r="11" fill="#e8b98a"/><rect x="14" y="27" width="32" height="38" rx="9" fill="#38bdf8"/><rect x="16" y="64" width="13" height="38" rx="5" fill="#e8b98a"/><rect x="31" y="64" width="13" height="38" rx="5" fill="#e8b98a"/><rect x="14" y="62" width="32" height="14" rx="4" fill="#111"/><path class="arm" d="M42 34 L62 28" stroke="#e8b98a" stroke-width="9" stroke-linecap="round" fill="none"/><path class="arm" d="M42 44 L62 38" stroke="#e8b98a" stroke-width="9" stroke-linecap="round" fill="none"/></g></svg></div><i class="dc-spark"></i>`;
+    const boom = h('div', { class: 'dc-boom' });
+    ring.append(boom);
+    const gauge = h('div', { class: 'dc-gauge', 'aria-hidden': 'true' }, h('div', { class: 'dc-fill' }), ...['100', '85', '60', '30', '10'].map((n) => h('span', null, n)));
+    const mat = h('div', { class: 'dc-mat' }, ring, gauge);
+    let stage3d = null; // upgraded to a real 3D ring when WebGL is available (the CSS ring is the fallback)
+    import('../core/stage3d.js').then((m) => m.createGrappleStage(ring)).then((st) => { if (st) { stage3d = st; ring.classList.add('three'); } }).catch(() => {});
+    let t1 = null; let bonusCalls = 0;
     const fb = h('div', { class: 'dc-fb', role: 'status', 'aria-live': 'polite' });
     const nextBtn = h('button', { class: 'btn primary', type: 'button' }, 'Next ➜');
 
@@ -77,7 +86,7 @@ export default {
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
     function ask() {
       stop(); locked = false; left = secs; fb.replaceChildren(); nextBtn.hidden = true; form.hidden = false;
-      mat.className = 'dc-mat'; input.value = '';
+      clearTimeout(t1); if (stage3d) stage3d.reset(); ring.className = `dc-ring${stage3d ? ' three' : ''}`; boom.textContent = ''; mat.style.setProperty('--depth', '0'); input.value = '';
       qBox.replaceChildren(h('span', { class: 'dc-n' }, `${st.k + 1}/${total(p)}`), h('strong', null, p.questions[st.k].prompt),
         h('small', null, 'Name the rarest answer you can. Deeper pulls score more.'));
       paint(); input.focus();
@@ -91,12 +100,17 @@ export default {
       const r = answer(p, st, text);
       form.hidden = true; paint();
       const depth = impactDepth(r.points);
-      mat.style.setProperty('--depth', String(depth));
-      mat.className = `dc-mat hit p${r.points}`;
-      void mat.offsetWidth; mat.classList.add('go');
+      ring.className = `dc-ring${stage3d ? ' three' : ''}`; void ring.offsetWidth; ring.classList.add('go', `p${r.points}`); if (stage3d) stage3d.play();
+      boom.textContent = r.points ? `+${r.points}` : '0';
+      // wrestlers walk in (~2s), lock arms, then the points fly out at you and grow
+      t1 = setTimeout(() => {
+        ring.classList.add('lock'); mat.style.setProperty('--depth', String(depth));
+        // rare bonus: a very deep pull gets a Macho Man callout (max twice a run)
+        if (r.points >= 85 && bonusCalls < 2 && (r.points >= 100 || Math.random() < 0.6)) { bonusCalls++; setTimeout(() => { if (mat.isConnected) machoSay('deep'); }, 1500); }
+      }, 1900);
       const said = r.timedOut ? 'Time ran out' : r.points ? `${r.name}` : `“${r.said}” wasn’t on the board`;
-      fb.replaceChildren(h('p', { class: `dc-score s${r.points}` }, `${r.tier}${r.points ? ` · +${r.points}` : ' · +0'}`), h('p', null, said),
-        r.points < 100 ? h('p', { class: 'muted small' }, `Deepest cuts: ${rarest(q).join(', ')}`) : null);
+      fb.replaceChildren(h('p', { class: `dc-score s${r.points}` }, `${r.tier}${r.points ? ` · +${r.points}` : ' · +0'}`), h('div', { class: 'dc-ans' }, r.points ? portrait({ name: r.name }, 'mini') : null, h('p', null, said)),
+        r.points < 100 ? h('div', { class: 'dc-deep' }, h('small', { class: 'muted' }, 'Deepest cuts'), ...rarest(q).map((n) => h('span', { class: 'dc-chip' }, portrait({ name: n }, 'mini'), n))) : null);
       nextBtn.hidden = false; nextBtn.textContent = st.over ? 'See result' : 'Next ➜'; nextBtn.focus();
     }
 
@@ -113,9 +127,9 @@ export default {
       nextBtn.hidden = true; ctx.complete(o);
     }
 
-    el.replaceChildren(h('p', { class: 'prompt' }, p.title),
+    el.replaceChildren(h('p', { class: 'prompt dup' }, p.title),
       h('p', { class: 'muted small' }, `7 questions, ${secs} seconds each. Type any answer. Jobber 10 · Opener 30 · Midcard 60 · Main Event 85 · Hall of Fame 100. No answer scores 0.`),
-      head, bar, qBox, h('div', { class: 'dc-stage' }, h('div', null, form, fb, nextBtn), mat));
+      head, bar, qBox, h('div', { class: 'dc-stage' }, mat, h('div', null, form, fb, nextBtn)));
     ask();
   },
 };

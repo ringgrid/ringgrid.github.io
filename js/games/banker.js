@@ -1,4 +1,4 @@
-// Banker's Board — Deal or No Deal for a weekly roster. Four stages (Men's Singles, Women's Singles, Men's Tag / Duo, Mixed Tag / Duo),
+// Deal or No Deal — Deal or No Deal for a weekly roster. Four stages (Men's Singles, Women's Singles, Men's Tag / Duo, Mixed Tag / Duo),
 // each a 12-card board. Hold one card, flip 4, 3, 2, then 1 more, taking or refusing the Banker's call after each round.
 // If every call is refused you are left with two cards and a final Keep or Swap. Nobody already on the roster appears on a later board.
 import { h } from '../core/dom.js';
@@ -181,6 +181,7 @@ export function openCall(root, b, onAccept, onDecline) {
   let timer = null; const prevOverflow = document.body.style.overflow;
   const close = () => { clearInterval(timer); ov.remove(); document.body.style.overflow = prevOverflow; removeEventListener('hashchange', close); };
   const reveal = () => {
+    if (!ov.isConnected) return; // a click that closed the call can bubble here after the offer is gone
     clearInterval(timer); text.textContent = lines.join('\n');
     const diff = Math.round((pts(o) - b.offer.avg) * 10) / 10;
     offer.replaceChildren(h('div', { class: 'bb-offerpics' }, names.map((n) => portrait({ name: n, imageUrl: names.length === 1 ? o.imageUrl : undefined, eager: true }, 'card'))),
@@ -206,13 +207,13 @@ export default {
     const p = ctx.puzzle;
     const run = createRun(p);
     let reported = false;
-    let view = null; let callKey = ''; let closeCall = () => {};
+    let view = null; let callKey = ''; let closeCall = () => {}; let callTimer = null; let finalTimer = null; let finalPop = null;
+    const closeFinal = () => { clearTimeout(finalTimer); if (finalPop) { finalPop.remove(); finalPop = null; } };
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
     const head = h('div', { class: 'scoreboard compact' });
     const area = h('div', { class: 'bb' });
     const rosterEl = h('div', { class: 'bb-roster' });
-    el.replaceChildren(h('p', { class: 'muted small' }, 'Four weekly stages from Raw, NXT and SmackDown projections. Pick a card to hold, flip 4, then 3, 2 and 1 more, and take or refuse each Banker call. Two cards left? Keep or swap. The Remaining Options list shows every projected score still in play. After four stages, simulate the weekly TV slate to see the real box scores.'),
-      h('p', { class: 'bb-key small muted' }, `Scoring: ${KEY_LABELS.map((k) => k[1]).join(' · ')}`),
+    el.replaceChildren(h('p', { class: 'bb-key small muted' }, `Scoring: ${KEY_LABELS.map((k) => k[1]).join(' · ')}`),
       head, area, rosterEl, msg);
 
     const short = (label) => label.replace(/^Stage \d: /, '');
@@ -246,11 +247,12 @@ export default {
       const sorted = b.cards.map((_, i) => i).sort((x, y) => pts(b.cards[y]) - pts(b.cards[x]));
       const items = sorted.map((i) => h('li', { class: tierOf(b, i) }, h('span', null, b.cards[i].name), h('b', null, String(pts(b.cards[i])))));
       const panel = h('div', { class: 'bb-panel' });
-      area.replaceChildren(h('h3', { class: 'bb-title' }, b.slot.label),
+      const chips = sorted.map((i) => h('span', { class: `bb-chip ${tierOf(b, i)}` }, String(pts(b.cards[i]))));
+      area.replaceChildren(h('h3', { class: 'bb-title' }, b.slot.label), h('div', { class: 'bb-chips', 'aria-hidden': 'true' }, h('small', null, 'IN PLAY'), chips),
         h('div', { class: 'bb-layout' }, h('div', { class: 'bb-grid' }, cards),
           h('aside', { class: 'bb-side' }, h('h4', null, 'PLAYERS REMAINING'), h('ul', { class: 'bb-check' }, items))),
         panel);
-      view = { b, cards, items, sorted, panel };
+      view = { b, cards, items, sorted, panel, chips };
     }
 
     function onCard(i) {
@@ -265,7 +267,10 @@ export default {
     }
 
     function paint() {
-      const { b, cards, items, sorted, panel } = view;
+      const { b, cards, items, sorted, panel, chips } = view;
+      if (b.phase !== 'final') closeFinal();
+      if (b.phase !== 'offer') clearTimeout(callTimer);
+      chips.forEach((c, k) => c.classList.toggle('out', b.out.has(sorted[k])));
       cards.forEach((btn, i) => {
         const out = b.out.has(i);
         btn.classList.toggle('flipped', out || b.phase === 'done');
@@ -281,13 +286,30 @@ export default {
       } else if (b.phase === 'offer') {
         panel.replaceChildren(h('p', { class: 'prompt' }, '📞 The Banker is calling...'));
         const key = `${b.round}:${b.offer.wrestler.id}`;
-        if (callKey !== key) { callKey = key; closeCall(); closeCall = openCall(document.body, b, () => { callKey = ''; deal(b); msg.textContent = ''; paint(); }, () => { callKey = ''; noDeal(b); msg.textContent = ''; paint(); }); }
+        if (callKey !== key) {
+          callKey = key; closeCall(); clearTimeout(callTimer);
+          // wait ~3 seconds so you can see the card you just flipped before the phone rings
+          callTimer = setTimeout(() => {
+            if (!view || view.b !== b || b.phase !== 'offer' || callKey !== key) return;
+            closeCall = openCall(document.body, b, () => { callKey = ''; deal(b); msg.textContent = ''; paint(); }, () => { callKey = ''; noDeal(b); msg.textContent = ''; paint(); });
+          }, 3000);
+        }
       } else if (b.phase === 'final') {
         const other = remaining(b).find((i) => i !== b.held);
-        panel.replaceChildren(h('div', { class: 'bb-offer call' }, h('p', { class: 'prompt' }, `Two cards left: yours (${b.held + 1}) and card ${other + 1}. Keep or swap?`),
-          h('div', { class: 'actions' },
-            h('button', { type: 'button', class: 'btn primary big', onClick: () => { finalChoice(b, false); msg.textContent = ''; paint(); } }, '🃏 Keep my card'),
-            h('button', { type: 'button', class: 'btn ghost big', onClick: () => { finalChoice(b, true); msg.textContent = ''; paint(); } }, `🔁 Swap for card ${other + 1}`))));
+        panel.replaceChildren(h('p', { class: 'prompt' }, `Two cards left: yours (${b.held + 1}) and card ${other + 1}.`));
+        if (!finalPop && !finalTimer) {
+          finalTimer = setTimeout(() => {
+            finalTimer = null;
+            if (!view || view.b !== b || b.phase !== 'final') return;
+            const go = (swap) => { closeFinal(); finalChoice(b, swap); msg.textContent = ''; paint(); };
+            finalPop = h('div', { class: 'bb-pop', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Keep or swap' },
+              h('div', { class: 'bb-popbox' }, h('h3', null, 'KEEP OR SWAP?'), h('p', { class: 'prompt' }, `Your card (${b.held + 1}) or card ${other + 1}?`),
+                h('div', { class: 'actions' },
+                  h('button', { type: 'button', class: 'btn primary big', onClick: () => go(false) }, '🃏 Keep my card'),
+                  h('button', { type: 'button', class: 'btn ghost big', onClick: () => go(true) }, `🔁 Swap for card ${other + 1}`))));
+            document.body.append(finalPop);
+          }, 1000);
+        }
       } else if (b.phase === 'done') {
         const r = b.result;
         msg.textContent = `${b.dealt ? '🏦 Deal!' : '🃏 Final card:'} ${r.name} joins your roster (${pts(r)} pts).`;
@@ -304,6 +326,7 @@ export default {
 
     function finish() {
       if (reported) return; reported = true;
+      closeFinal(); clearTimeout(callTimer);
       const o = buildOutcome(p, run);
       area.replaceChildren(h('h3', { class: 'bb-title' }, `Roster complete: ${o.summary}`));
       msg.textContent = `${o.summary} · ${o.tier} (best possible ${o.max}).`;

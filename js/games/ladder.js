@@ -1,5 +1,6 @@
 // The Ladder — name the Top 10. Each correct answer lights its exact rank slot green.
 import { h } from '../core/dom.js';
+import { portrait } from '../core/portrait.js';
 import { findEntry, norm } from '../core/match.js';
 import { clamp } from '../core/rating.js';
 
@@ -56,8 +57,8 @@ export default {
     const info = h('div', { class: 'scoreboard compact' });
     const modeBar = h('div', { class: 'seg', role: 'group', 'aria-label': 'Ladder mode' });
     const input = h('input', { class: 'input', type: 'text', autocomplete: 'off', placeholder: 'Type a name…', 'aria-label': 'Your answer', enterkeyhint: 'go' });
-    const form = h('form', { class: 'guess-form' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Guess'));
-    const giveBtn = h('button', { class: 'btn ghost', type: 'button' }, '🏳️ Give up');
+    const giveBtn = h('button', { class: 'btn ghost', type: 'button', 'aria-label': 'Give up' }, '🏳️ Give up');
+    const form = h('form', { class: 'guess-form lad-form' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Guess'), giveBtn);
     let lastRank = null;
 
     const setMode = (m) => { if (st.wrongs.length || filledCount(st)) return; st = createState(m); render(); };
@@ -74,10 +75,10 @@ export default {
       list.replaceChildren(...[...p.entries].sort((a, b) => a.rank - b.rank).map((e) => {
         const ok = st.filled[e.rank];
         return h('li', { class: `t5-row${ok ? ' solved' : st.over ? ' failed' : ' locked'}${ok && e.rank === lastRank ? ' just' : ''}` }, h('span', { class: 'rank' }, `#${e.rank}`),
-          ok || st.over ? [h('strong', null, e.answer), h('span', { class: 'stat-txt' }, e.value || '')] : h('span', { class: 'muted' }, '—'));
+          ok || st.over ? [portrait({ name: e.answer, imageUrl: e.imageUrl }, 'mini'), h('strong', null, e.answer), h('span', { class: 'stat-txt' }, e.value || '')] : h('span', { class: 'muted' }, '—'));
       }));
       giveBtn.hidden = hard || st.over;
-      if (st.over) { form.hidden = true; giveBtn.hidden = true; finish(); }
+      if (st.over) { form.hidden = true; finish(); }
     }
 
     form.addEventListener('submit', (e) => {
@@ -100,8 +101,7 @@ export default {
       ctx.complete(o);
     }
 
-    el.replaceChildren(h('p', { class: 'prompt' }, p.title), h('p', { class: 'muted small' }, `${p.prompt || 'Fill the ladder from #1 to #10.'} 1 point per correct slot, +${COMPLETION_BONUS} for a full ladder. Normal: unlimited guesses and a Give up button. Hard: ${HARD_WRONG_LIMIT} wrong answers ends it. Pick a mode before your first guess.`),
-      modeBar, info, list, form, h('div', { class: 'actions' }, giveBtn), msg);
+    el.replaceChildren(h('p', { class: 'prompt dup' }, p.title), modeBar, info, form, msg, list);
     render();
   },
 };

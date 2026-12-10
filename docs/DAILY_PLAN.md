@@ -20,14 +20,14 @@ Goal: every game mode gets fresh, VERIFIED content every day, drawn from one fac
 | Deep Cuts (Krillion) | 7 questions | Each answer scores by rarity: 100 / 85 / 60 / 30 / 10 (see below). Different from other modes and from earlier days. |
 | Higher or Lower | 1 question, 10 matchups (was 20) | At least 10 people can be answers. |
 | Ladder | 1 question, 10+ answers | Opponents, partners, events, titles, main events, drafts... |
-| Ring Golf | 5 questions (no 9 option) | Numeric answers; score = distance from the truth. |
+| Wrestle Golf | 5 questions (no 9 option) | Numeric answers; score = distance from the truth. |
 | Name That Theme | 4 songs, increasing difficulty | Needs a theme-song table (500+). Difficulty from fame score and era. |
-| Banker's Board | none (generated from roster.json) | done |
+| Deal or No Deal | none (generated from roster.json) | done |
 
 ## Rarity points (Deep Cuts, Grid)
 Rank every valid answer by fame score (low fame = rare). Percentile of the answer inside that question's valid answers: bottom 20% = 100, next 20% = 85, middle = 60, next = 30, most famous 20% = 10. Deterministic and free.
 
-## Ring Golf scoring
+## Wrestle Golf scoring
 Per question: error = |guess - truth|, scaled to the question's range (percent error capped at 100); the scorecard adds the per-question points; lower is better. (Owner example: Cena world titles guessed 10 vs 17 = 7 off.)
 
 ## Theme-song difficulty

@@ -1,4 +1,4 @@
-// Target Snipe (was Score / Target) — each wrestler hides a stat. Draft up to `slots` of them to land on the target total without busting.
+// Tag Team Snipe (was Score / Target) — each wrestler hides a stat. Draft up to `slots` of them to land on the target total without busting.
 import { h } from '../core/dom.js';
 import { seededShuffle } from '../core/daily.js';
 import { clamp } from '../core/rating.js';
@@ -82,8 +82,7 @@ export default {
       ctx.complete(o);
     }
 
-    el.replaceChildren(h('p', { class: 'prompt' }, p.title),
-      h('p', { class: 'muted small' }, `Values stay hidden until you pick. Reach ${p.target} ${stat} using up to ${p.slots} wrestlers. Within ${p.tolerance ?? 3} wins; exact is perfect.`),
+    el.replaceChildren(h('p', { class: 'prompt dup' }, p.title),
       hero, cards, h('div', { class: 'actions' }, standBtn), msg);
     render();
   },

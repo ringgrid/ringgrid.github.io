@@ -1,12 +1,20 @@
 // Headshot slot with a clean monogram fallback (no image URL, or the image fails to load).
 import { h } from './dom.js';
 import { hashString } from './daily.js';
-import { norm } from './match.js';
+import { norm, withinOneEdit } from './match.js';
 
 // Auto portraits: data/portraits.json maps a normalized wrestler name to an upload.wikimedia.org image.
 // An item's own imageUrl always wins; the map fills in when it is blank.
 let MAP = {};
 export const setPortraits = (m) => { MAP = m && typeof m === 'object' ? m : {}; };
+// Any wrestler we have a picture entry for counts as a known name (used so a real wrestler that just doesn't fit a board is "wrong", not "not recognised").
+export function rosterName(text) {
+  const t = norm(text || '');
+  if (!t) return '';
+  let key = MAP[t] !== undefined ? t : '';
+  if (!key && t.length >= 6) key = Object.keys(MAP).find((k) => k.length >= 6 && withinOneEdit(k, t)) || '';
+  return key ? key.replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+}
 export const imageFor = (name, url) => (isImageUrl(url) ? url : (MAP[norm(name || '')] || ''));
 
 export function monogram(name) {
@@ -23,7 +31,7 @@ export function portrait(item, cls = '') {
   const src = imageFor(item.name, item.imageUrl);
   if (src) {
     const img = h('img', { src, alt: '', loading: item.eager ? 'eager' : 'lazy', referrerpolicy: 'no-referrer' });
-    img.addEventListener('error', () => img.remove());
+    img.addEventListener('error', () => { if (!img.dataset.retry && !/^(https?:|img\/)/.test(src)) { img.dataset.retry = '1'; img.src = `img/${src}`; return; } img.remove(); }); // folders sit at the site root; the old img/ spot is tried once before the letter badge stays
     img.addEventListener('load', () => box.classList.add('has-img')); // hide the letter badge once the picture is in
     box.append(img);
   }

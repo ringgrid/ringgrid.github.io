@@ -1,9 +1,9 @@
 // Draft / Elimination Grid — 3x3 intersection grid. Each wrestler can be used once (wrong picks are eliminated too).
 // Rarer picks score more (100 - community pick %). You get a fixed number of guesses.
 import { h } from '../core/dom.js';
-import { findEntry } from '../core/match.js';
+import { findEntry, norm } from '../core/match.js';
 import { clamp } from '../core/rating.js';
-import { portrait } from '../core/portrait.js';
+import { portrait, rosterName } from '../core/portrait.js';
 
 // ---------- pure logic (unit-tested) ----------
 export const cellCount = (p) => p.rows.length * p.cols.length;
@@ -20,14 +20,35 @@ export function createState(p, mode = 'classic') {
   const unlimited = mode === 'easy';
   return { cells: Array(cellCount(p)).fill(null), used: [], mode, guessesLeft: unlimited ? Infinity : (p.guesses || cellCount(p)), guessesUsed: 0, over: false, pending: null };
 }
+// Finds who the player means: exact name/alias, one typo, or a unique first/last name ("Orton", "Foley").
+export function lookup(p, text) {
+  const namesOf = (e) => [e.name, ...(e.aliases || [])];
+  const i = findEntry(p.pool, text, namesOf);
+  if (i >= 0) return { idx: i };
+  const t = norm(text);
+  if (t.length >= 4) {
+    const hits = p.pool.map((e, k) => ({ k, toks: norm(e.name).split(' ') })).filter((x) => t.split(' ').every((w) => x.toks.includes(w)));
+    if (hits.length === 1) return { idx: hits[0].k };
+  }
+  const extra = rosterName(text);
+  return extra ? { extra } : null;
+}
 export const openFits = (p, st, e) => st.cells.map((_, i) => i).filter((i) => !st.cells[i] && fitsCell(p, e, i));
 const finishCheck = (p, st) => { if (st.cells.every(Boolean) || st.guessesLeft <= 0) st.over = true; };
 
+function wrongExtra(p, st, name) {
+  const key = `x:${norm(name)}`;
+  if (st.used.includes(key)) return { type: 'dupe' };
+  st.guessesLeft--; st.guessesUsed++; st.used.push(key); finishCheck(p, st);
+  return { type: 'miss', name };
+}
 export function guess(p, st, cell, text) {
   if (st.over) return { type: 'over' };
   if (st.cells[cell]) return { type: 'filled' };
-  const i = findEntry(p.pool, text, (e) => [e.name, ...(e.aliases || [])]);
-  if (i < 0) return { type: 'unknown' };
+  const f = lookup(p, text);
+  if (!f) return { type: 'unknown' };
+  if (f.extra) return wrongExtra(p, st, f.extra);
+  const i = f.idx;
   if (st.used.includes(i)) return { type: 'dupe' };
   st.guessesLeft--; st.guessesUsed++; st.used.push(i);
   const e = p.pool[i];
@@ -43,8 +64,10 @@ export function submit(p, st, text, cell = null) {
   if (st.over) return { type: 'over' };
   if (st.pending) return { type: 'choose', cells: st.pending.cells, name: p.pool[st.pending.idx].name };
   if (cell != null) return guess(p, st, cell, text);
-  const i = findEntry(p.pool, text, (e) => [e.name, ...(e.aliases || [])]);
-  if (i < 0) return { type: 'unknown' };
+  const f = lookup(p, text);
+  if (!f) return { type: 'unknown' };
+  if (f.extra) return wrongExtra(p, st, f.extra);
+  const i = f.idx;
   if (st.used.includes(i)) return { type: 'dupe' };
   const e = p.pool[i]; const fits = openFits(p, st, e);
   if (fits.length === 1) return guess(p, st, fits[0], text);
@@ -146,15 +169,15 @@ export default {
     }
     function report(r) {
       msg.textContent = { unknown: 'Name not recognised. Check the spelling.', dupe: 'Already used. Each wrestler counts once.', filled: 'That cell is filled.', over: '',
-        hit: `✅ ${r.name} fits! ~${r.pct ?? '?'}% rarity · +${r.pts}`, miss: `❌ ${r.name} doesn’t fit and is eliminated.`, choose: '', invalid: '' }[r.type] ?? '';
+        hit: `✅ ${r.name} fits! ~${r.pct ?? '?'}% rarity · +${r.pts}`, miss: `❌ ${r.name} doesn’t fit here and is used up.`, choose: '', invalid: '' }[r.type] ?? '';
     }
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const r = submit(p, st, input.value, sel);
       report(r);
-      if (r.type === 'hit' || r.type === 'miss') { input.value = ''; sel = null; }
-      if (r.type === 'choose') input.value = '';
+      input.value = ''; // the box always empties after Draft; the message under it says right or wrong
+      if (r.type === 'hit' || r.type === 'miss') sel = null;
       render();
     });
     giveBtn.addEventListener('click', () => { giveUp(st); render(); });
@@ -166,7 +189,7 @@ export default {
       ctx.complete(o);
     }
 
-    el.replaceChildren(h('p', { class: 'prompt' }, p.title), h('p', { class: 'muted small' }, 'Tap a cell to aim, or just type: a name that fits one open cell drops in automatically. Lower % = rarer pick = more points. Choose your mode before the first guess.'),
+    el.replaceChildren(h('p', { class: 'prompt dup' }, p.title), h('p', { class: 'muted small' }, 'Tap a cell to aim, or just type: a name that fits one open cell drops in automatically. Lower % = rarer pick = more points. Choose your mode before the first guess.'),
       modeBar, info, grid, choose, form, h('div', { class: 'actions' }, giveBtn), msg);
     render();
   },

@@ -16,12 +16,13 @@ export const current = (p, st) => p.rounds[st.i];
 export const maxScore = (p) => p.rounds.length * POINTS[0];
 // Spotlights on a square headshot (centre x/y and radii in %). Small ones come first, the big ones last. Tune the numbers here if a crop looks off.
 export const PARTS = {
-  eyes: { cx: 50, cy: 25, rx: 15, ry: 6 }, mouth: { cx: 50, cy: 36, rx: 12, ry: 7 }, hair: { cx: 50, cy: 11, rx: 22, ry: 12 },
-  armL: { cx: 18, cy: 66, rx: 20, ry: 26 }, armR: { cx: 82, cy: 66, rx: 20, ry: 26 } };
-// Seeded per wrestler so every player sees the same order: two of the face parts and the hair first (random order), then the two arms.
+  armL: { cx: 16, cy: 72, rx: 18, ry: 26 }, armR: { cx: 84, cy: 72, rx: 18, ry: 26 }, torso: { cx: 50, cy: 70, rx: 26, ry: 27 },
+  hair: { cx: 50, cy: 12, rx: 26, ry: 13 }, mouth: { cx: 50, cy: 37, rx: 14, ry: 7 } };
+// Body first, face last: one arm, the other arm, the torso, then the hair, then the mouth. The eyes only show on the final reveal.
+// Seeded per wrestler so every player sees the same order (only which arm comes first changes).
 export function partOrder(answer) {
-  const R = mulberry32(hashString(`parts:${answer}`)); const shuf = (a) => a.map((x) => [R(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
-  return [...shuf(['eyes', 'mouth', 'hair']), ...shuf(['armL', 'armR'])];
+  const R = mulberry32(hashString(`parts:${answer}`));
+  return [...(R() < 0.5 ? ['armL', 'armR'] : ['armR', 'armL']), 'torso', 'hair', 'mouth'];
 }
 export const level = (st) => Math.min(st.wrong.length, MAX_GUESSES - 1); // body parts lit so far (0 = pure silhouette, 5 = almost everything)
 export const showHint = (st) => st.wrong.length >= HINT_AT;
@@ -53,10 +54,10 @@ function picture(r, reveal, lit) {
   const src = imageFor(r.answer); const box = h('div', { class: `wt-pic${reveal ? ' full' : ''}` });
   if (!src) { box.innerHTML = SILHOUETTE; box.classList.add('fallback'); return box; }
   const base = h('img', { src, alt: '', class: reveal ? 'wt-full' : 'wt-sil', referrerpolicy: 'no-referrer' });
-  base.addEventListener('error', () => { box.replaceChildren(); box.innerHTML = SILHOUETTE; box.classList.add('fallback'); });
+  base.addEventListener('error', () => { if (!base.dataset.retry && !/^(https?:|img\/)/.test(src)) { base.dataset.retry = '1'; base.src = `img/${src}`; return; } box.replaceChildren(); box.innerHTML = SILHOUETTE; box.classList.add('fallback'); });
   box.append(base);
-  if (!reveal && src) for (const k of partOrder(r.answer).slice(0, Math.min(lit, 5))) { const q = PARTS[k];
-    box.append(h('img', { src, alt: '', class: 'wt-part', referrerpolicy: 'no-referrer', style: `--cx:${q.cx}%;--cy:${q.cy}%;--rx:${q.rx}%;--ry:${q.ry}%` })); }
+  if (!reveal && src) for (const k of partOrder(r.answer).slice(0, Math.min(lit, 5))) { const q = PARTS[k]; const psrc = base.dataset.retry ? `img/${src}` : src;
+    box.append(h('img', { src: psrc, alt: '', class: 'wt-part', referrerpolicy: 'no-referrer', style: `--cx:${q.cx}%;--cy:${q.cy}%;--rx:${q.rx}%;--ry:${q.ry}%` })); }
   return box;
 }
 
@@ -68,11 +69,11 @@ export default {
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
     const head = h('div', { class: 'scoreboard compact' });
     const stage = h('div', { class: 'wt' });
-    el.replaceChildren(h('p', { class: 'muted small' }, 'Name the wrestler from the black silhouette. Every wrong guess lights up one more body part, but the points shrink: 20, 16, 12, 8, 5, 3. You get 6 guesses. A hint appears after guess 3.'), head, stage, msg);
+    el.replaceChildren(h('p', { class: 'muted small' }, 'Name the wrestler from the black silhouette. Every wrong guess lights up one more body part (body first, face last), but the points shrink: 20, 16, 12, 8, 5, 3. You get 6 guesses. A hint appears after guess 3.'), head, stage, msg);
 
     function drawHead() {
       const pts = st.results.reduce((s, r) => s + r.pts, 0);
-      head.replaceChildren(h('div', null, h('b', null, `${Math.min(st.i + 1, p.rounds.length)}/${p.rounds.length}`), h('span', null, 'Wrestler')), h('div', null, h('b', null, String(pts)), h('span', null, 'Points')));
+      head.replaceChildren(h('div', { class: 'stat gold' }, h('span', null, 'WRESTLER'), h('strong', null, `${Math.min(st.i + 1, p.rounds.length)} of ${p.rounds.length}`)), h('div', { class: 'stat' }, h('span', null, 'POINTS'), h('strong', null, String(pts))));
     }
     function render() {
       drawHead();

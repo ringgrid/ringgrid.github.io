@@ -1,4 +1,5 @@
 // RingGrid hub: hash router, mode cards, play view, rules/stats modals, result card, RingRating.
+import { machoSay, kindFor } from './core/macho.js';
 import { h, clear, $ } from './core/dom.js';
 import { setPortraits } from './core/portrait.js';
 import { loadManifest, loadPortraits, loadPuzzles, resolveSelection, selectorOptions, selectedValue } from './core/data.js';
@@ -194,6 +195,7 @@ async function renderPlay(mode, selStr) {
     bar.append(topBtn);
   }
   root.replaceChildren(tabs, head, bar, board, result);
+  requestAnimationFrame(() => { const on = tabs.querySelector('.tab.active'); if (on) tabs.scrollLeft = Math.max(0, on.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2); }); // keep the open game's tab in view
 
   if (!sel) { game.mount(board, { mode, pf, puzzle: null }); return; }
 
@@ -216,6 +218,7 @@ async function renderPlay(mode, selStr) {
       renderHeader();
     } else note = 'Practice run — not counted.';
     showResult(outcome.win, outcome.tier, outcome.summary, share, note, false, points);
+    machoSay(kindFor(outcome)); // cartoon Macho Man pops in for every game end, win or loss
   }
 
   function versus(points) {

@@ -674,3 +674,195 @@ body{padding-top:58px}
 @keyframes bbglow{0%{filter:drop-shadow(0 0 0 #fff)}30%{filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 26px #fff) drop-shadow(0 0 44px #fde047)}100%{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px #fde047) drop-shadow(0 0 24px rgba(253,224,71,.75))}}
 @media(prefers-reduced-motion:reduce){.bb-card.held .bb-top,.bb-card.held .bb-bot{animation:none}}
 html body header.top{position:fixed;top:0;left:0;right:0;width:100%;z-index:2000;transform:none}
+
+/* v22: mobile-first home (two compact tiles per row, centered hero), no sideways overflow, readable Blind Draft grid */
+html,body{overflow-x:hidden}main{max-width:100%}
+.kc-top>*,.kc-side,.kc-slots li,.ab-grid>*,.board>*{min-width:0}
+.kc-slots li{overflow-wrap:anywhere}.kc-slots li span,.kc-slots li strong{min-width:0}
+.ab-score{display:inline-flex;align-items:center;gap:.3rem;margin-left:auto;flex:none}
+.ab-score .ab-rate{font:800 1.15rem system-ui,sans-serif;font-style:normal;color:#fff;background:#05070b;border:1px solid #ffffff30;border-radius:8px;padding:.05rem .45rem;letter-spacing:0}
+.ab-score .ab-bonus{font:800 .78rem system-ui,sans-serif;font-style:normal;color:#1a1305;background:var(--gold);border-radius:999px;padding:.12rem .45rem}
+.ab-cell strong{overflow-wrap:break-word;word-break:normal;hyphens:none}
+.ab-role{overflow-wrap:normal;word-break:normal;color:#c5cbdb}
+.ab-head.type{min-width:0}.ab-head.type span{font-size:.95rem;line-height:1.05}
+@media(max-width:640px){
+  .hero{text-align:center;padding:1rem 0 .2rem}.hero h1{font-size:2.1rem;margin:0}.hero p{display:none}
+  .summary{margin:.6rem 0}.sum-item{text-align:center;padding:.5rem .4rem}.sum-item span{font-size:.6rem;letter-spacing:.08em}
+  .filters{flex-wrap:nowrap;overflow-x:auto;gap:.4rem;padding-bottom:.2rem;scrollbar-width:none}.filters::-webkit-scrollbar{display:none}.fpill{flex:none;padding:.4rem .8rem;min-height:36px;font-size:.8rem}
+  .grid{grid-template-columns:1fr 1fr;gap:.6rem}
+  .mode-card{padding:.7rem .6rem .6rem;display:flex;flex-direction:column;gap:.25rem}
+  .mode-card .cat-badge,.mode-card>p,.mode-card .small{display:none}
+  .mode-top{justify-content:flex-start}.mode-icon{font-size:1.5rem}
+  .mode-card h3{font-size:1.02rem;line-height:1.1;margin:.1rem 0}
+  .status-badge{font-size:.68rem;padding:.12rem .45rem}
+  .card-actions{flex-direction:column;gap:.3rem;padding-top:.3rem}.card-actions .btn{min-height:40px;font-size:.85rem;padding:.3rem .5rem}.card-actions .btn.ghost:last-child{min-height:32px;font-size:.75rem;opacity:.85}
+  /* games */
+  .kc-top{gap:.5rem}.kc-side{padding:.5rem}.kc-side h4{font-size:1rem}.kc-slots li{padding:.2rem .35rem;gap:.3rem;font-size:.85rem}.kc-slots li .portrait.mini{display:none}
+  .kc-reveal li{padding:.45rem .55rem}
+  .ab-grid{grid-template-columns:72px 1fr 1fr;gap:.25rem}
+  .ab-role{font-size:.62rem;letter-spacing:0;padding:.25rem .3rem;justify-content:center;text-align:center}
+  .ab-head{min-height:46px;padding:.25rem}.ab-head.type span{font-size:.8rem}
+  .ab-cell{flex-direction:column;align-items:flex-start;gap:.15rem;padding:.35rem .4rem;flex-wrap:nowrap}.ab-cell strong{font-size:.82rem}
+  .ab-cell .portrait.mini{display:none}
+  .ab-score{margin-left:0}.ab-score .ab-rate{font-size:1.1rem}
+  .ab-total{font-size:1.5rem}
+}
+
+/* ===== v23: Grid columns, Deep Cuts ring, Ladder/Snipe compact, Deal or No Deal polish ===== */
+/* Grid: equal columns, a slim label column, long names wrap instead of stretching */
+.dg-grid{grid-template-columns:minmax(52px,.6fr) repeat(var(--cols),minmax(0,1fr))}
+.dg-head{min-width:0;overflow-wrap:anywhere;line-height:1.1;font-size:.68rem;padding:.3rem .2rem}
+.dg-cell{min-width:0;overflow:hidden}
+.dg-cell.filled strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.7rem;line-height:1.05;text-align:center;overflow-wrap:anywhere;max-width:100%}
+.dg-cell.filled .portrait{width:26px;height:26px;font-size:.7rem}
+.dg-cell .pct{font-size:.62rem}
+
+/* Tag Team Snipe: three across, smaller faces, less scrolling */
+.st-pool{gap:.45rem;margin:.4rem 0}
+.st-card{width:calc((100% - .9rem)/3);min-width:0;padding:.45rem .3rem;gap:.2rem}
+.st-card .portrait.big{width:52px;height:52px;font-size:1.1rem}
+.st-card strong{font-size:.74rem;line-height:1.1}.st-val{font-size:1.2rem}
+.st-hero{padding:.5rem .7rem}.st-hero .st-nums b{font-size:1.6rem}.st-hero .st-stat strong{font-size:1.5rem}.st-hero .st-rule{margin:.3rem 0 0;font-size:.85rem}
+@media(min-width:760px){.st-card{width:calc((100% - 1.8rem)/5)}}
+
+/* Ladder: compact rows so all ten fit, entry box sits above them */
+.lad-board{gap:.25rem;margin:.35rem 0}
+.lad-board .t5-row{padding:.28rem .6rem;gap:.5rem;flex-wrap:nowrap;min-height:0}
+.lad-board .t5-row .rank{font-size:1.05rem;min-width:2rem}
+.lad-board .t5-row strong{font-size:.9rem}.lad-board .stat-txt{font-size:.75rem}
+.guess-form{margin:.3rem 0}
+
+/* Deep Cuts: the ring sits above the text box, two wrestlers lock up, points fly out */
+.dc-stage{grid-template-columns:1fr;gap:.6rem}
+.dc-mat{display:flex;gap:.5rem;height:auto}
+.dc-ring{position:relative;flex:1;height:170px;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:linear-gradient(#0d1220 0,#1a2236 72%,#2a3350 72%)}
+.dc-ring .rope{position:absolute;left:0;right:0;height:3px;opacity:.85}.dc-ring .r1{top:20%;background:#f43f5e}.dc-ring .r2{top:38%;background:#e5e7eb}.dc-ring .r3{top:56%;background:#38bdf8}
+.dc-w{position:absolute;bottom:8px;width:64px;height:110px;transition:left 1.8s ease-in-out}
+.dc-w svg{width:100%;height:100%;overflow:visible}
+.dc-w.l{left:6%}.dc-w.r{left:calc(94% - 64px);transform:scaleX(-1)}
+.dc-w .bob{animation:dcbob 1.1s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes dcbob{50%{transform:translateY(-3px)}}
+.dc-ring.go .dc-w.l{left:calc(50% - 54px)}.dc-ring.go .dc-w.r{left:calc(50% - 10px)}
+.dc-ring.lock .dc-w{animation:dcgrap .45s ease-in-out}
+@keyframes dcgrap{0%,100%{translate:0 0}30%{translate:-3px -4px}60%{translate:3px 2px}}
+.dc-spark{position:absolute;left:50%;top:44%;width:12px;height:12px;border-radius:50%;background:#fde047;box-shadow:0 0 22px 12px rgba(250,204,21,.85);opacity:0;transform:translate(-50%,-50%) scale(0);pointer-events:none}
+.dc-ring.lock .dc-spark{animation:dcspark .55s ease-out}
+@keyframes dcspark{0%{opacity:1;transform:translate(-50%,-50%) scale(.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(3)}}
+.dc-boom{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(.2);opacity:0;pointer-events:none;white-space:nowrap;font:italic 900 3rem var(--display);color:#facc15;text-shadow:0 0 18px rgba(250,204,21,.9),0 3px 0 #000}
+.dc-ring.lock .dc-boom{animation:dczoom 1.4s .2s ease-out forwards}
+.dc-ring.p0 .dc-boom{color:#f43f5e;text-shadow:0 0 14px rgba(244,63,94,.8),0 3px 0 #000}.dc-ring.p10 .dc-boom,.dc-ring.p30 .dc-boom{color:#fb923c}
+@keyframes dczoom{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}15%{opacity:1}65%{opacity:1;transform:translate(-50%,-50%) scale(2.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(4.4)}}
+.dc-gauge{position:relative;width:34px;flex:none;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;font-size:.65rem;color:var(--muted);border-right:3px solid #1b2130;padding-right:5px}
+.dc-fill{position:absolute;right:-3px;bottom:0;width:3px;height:calc(var(--depth,0) * 1%);background:var(--gold);box-shadow:0 0 8px var(--gold);transition:height .9s ease-out}
+@media(max-width:600px){.dc-ring{height:150px}.dc-w{width:56px;height:96px}.dc-ring.go .dc-w.l{left:calc(50% - 47px)}.dc-ring.go .dc-w.r{left:calc(50% - 9px)}.dc-boom{font-size:2.4rem}}
+@media(prefers-reduced-motion:reduce){.dc-w{transition:none}.dc-ring.lock .dc-boom{animation:none;opacity:1;transform:translate(-50%,-50%) scale(1.6)}}
+
+/* Deal or No Deal */
+.bb-chips{display:none}
+@media(max-width:900px){
+  .bb-chips{display:flex;align-items:center;gap:.3rem;overflow-x:auto;margin:.3rem 0;padding-bottom:.2rem;scrollbar-width:none}
+  .bb-chips small{flex:none;color:var(--muted);font-size:.62rem;letter-spacing:.12em;font-weight:800;margin-right:.15rem}
+  .bb-chip{flex:none;font:800 .8rem system-ui;font-variant-numeric:tabular-nums;color:#fde047;background:#1c2236;border-left:3px solid #4a6fb5;border-radius:6px;padding:.15rem .45rem}
+  .bb-chip.gold{border-left-color:#facc15}.bb-chip.silver{border-left-color:#cbd5e1}.bb-chip.bronze{border-left-color:#d97706}
+  .bb-chip.out{opacity:.3;text-decoration:line-through}
+}
+.bb-check li{gap:1rem;align-items:center}
+.bb-check li span{flex:1;min-width:0}
+.bb-check li b{font:800 1rem system-ui;font-style:normal;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:#fde047;margin-left:auto;text-shadow:none}
+.bb-card.held .bb-top,.bb-card.held .bb-bot{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#e0f7ff;-webkit-text-fill-color:#e0f7ff;text-shadow:0 0 6px rgba(56,189,248,.9),0 1px 2px #000}
+.bb-pop{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:1rem;background:rgba(0,0,0,.6)}
+.bb-popbox{width:min(420px,100%);text-align:center;background:#17142a;border:2px solid var(--gold);border-radius:16px;padding:1rem 1.2rem;box-shadow:0 0 30px rgba(250,204,21,.35);animation:popin .35s}
+.bb-popbox h3{margin:0 0 .3rem;font:italic 1.6rem var(--display);color:var(--gold)}
+.bb-popbox .actions{display:grid;gap:.5rem;margin-top:.6rem}
+
+/* v23b: tighter phone layout (less scrolling on every game) */
+.dg-head{font-size:.62rem;overflow-wrap:normal;word-break:normal;hyphens:none}
+.dg-grid{grid-template-columns:minmax(58px,.7fr) repeat(var(--cols),minmax(0,1fr))}
+@media(max-width:640px){
+  .board>.prompt.dup{display:none}
+  .play-head{padding:.4rem .7rem;margin-bottom:.4rem}
+  .play-head .kicker{display:none}
+  .play-head h2{font-size:1.35rem;margin:0;line-height:1.1}
+  .play-head p.muted{font-size:.78rem;margin:.15rem 0 0}
+  .play-bar{display:flex;flex-wrap:nowrap;gap:.4rem;align-items:center}
+  .play-bar .select{flex:1 1 auto;min-width:0}
+  .play-bar .btn{flex:0 0 auto;min-height:40px;padding:.4rem .6rem;font-size:.75rem}
+  .st-hero .st-stat small{display:none}.st-hero .st-stat strong{font-size:1.2rem}
+  .st-card .portrait.big{width:44px;height:44px}
+  .scoreboard.compact .stat{padding:.3rem .4rem}.scoreboard.compact .stat strong{font-size:1.2rem}
+}
+@media(max-width:640px){
+  .play-bar{display:grid;grid-template-columns:minmax(0,1.25fr) auto minmax(0,1fr);gap:.35rem}
+  .play-bar .select{font-size:.8rem;padding:.35rem .4rem;min-height:40px}
+  .play-bar .btn{font-size:.68rem;line-height:1.1;padding:.3rem .45rem;white-space:normal;text-align:center}
+  .st-card{width:calc((100% - 1.35rem)/4)}
+  .st-card .portrait.big{width:40px;height:40px;font-size:.9rem}.st-card strong{font-size:.68rem}
+  .lad-form{display:flex;gap:.35rem}.lad-form .input{flex:1;min-width:0}.lad-form .btn{flex:none;padding-inline:.6rem;font-size:.8rem}
+  .lad-board .t5-row{padding:.2rem .55rem}
+  .scoreboard.compact{gap:.35rem}
+}
+.status:empty{display:none}
+
+/* ===== v24: Wrestle Golf fixed 5 holes (no side scroll), Macho callout, 3D Deep Cuts ===== */
+.rg-sheet-wrap{overflow:visible}
+.rg-sheet{min-width:0;width:100%;table-layout:fixed}
+.rg-sheet th:first-child{width:3.4rem}.rg-sheet .rg-total{width:3rem}
+.rg-sheet th,.rg-sheet td{padding:.3rem .1rem;font-size:.82rem;overflow:hidden}
+.rg-sheet thead th .portrait,.rg-sheet thead th img{display:block;margin:.15rem auto 0;width:32px;height:32px;aspect-ratio:1;object-fit:cover;border-radius:50%}
+.rg-sheet td small{font-size:.62rem}
+
+/* Deep Cuts 3D ring */
+.dc-ring.three{background:linear-gradient(#0b1020,#151c30)}
+.dc-ring.three .rope,.dc-ring.three .dc-w,.dc-ring.three .dc-spark{display:none}
+.dc-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dc-boom{z-index:3}
+
+/* Cartoon Macho Man callout: stands on the bottom edge (legs cut off) or leans out of a side edge; tap anywhere to slide him out */
+.macho{position:fixed;z-index:1500;display:flex;align-items:flex-start;pointer-events:none;--fw:.86}
+.macho.from-right{flex-direction:row-reverse}
+.macho-fig{flex:none;position:relative;width:calc(var(--sz,180px) * var(--fw));height:calc(var(--sz,180px) * .66)}
+.macho-img{position:absolute;top:0;width:var(--sz,180px);height:var(--sz,180px);object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.65))}
+/* bottom: leaning in from the corner, legs cut by the screen */
+.macho.low{bottom:0}.macho.low .macho-fig{overflow:hidden}
+.macho.low.from-left .macho-img{left:-20%;transform:rotate(11deg);transform-origin:50% 100%}
+.macho.low.from-right .macho-img{right:-20%;transform:scaleX(-1) rotate(11deg);transform-origin:50% 100%}
+/* side: his waist stays at the screen edge and he leans in */
+.macho.side{--fw:.5}.macho.side .macho-fig{height:var(--sz,180px)}
+.macho.side.from-left .macho-img{left:calc(var(--sz,180px) * -.5);transform:rotate(50deg);transform-origin:50% 62%}
+.macho.side.from-right .macho-img{right:calc(var(--sz,180px) * -.5);transform:scaleX(-1) rotate(50deg);transform-origin:50% 62%}
+.macho-bubble{position:relative;margin-left:.45rem;margin-top:calc(var(--sz,180px) * .2);max-width:calc(100% - var(--sz,180px) * var(--fw) - .45rem);background:#fffbe6;color:#14110a;border:3px solid #14110a;border-radius:18px;padding:.5rem .7rem;font:italic 900 clamp(.9rem,3.6vw,1.2rem)/1.15 var(--display);text-transform:uppercase;letter-spacing:.02em;box-shadow:4px 4px 0 #facc15,0 6px 14px rgba(0,0,0,.5);animation:machoBub .45s .35s cubic-bezier(.2,1.5,.4,1) both;transform-origin:0 50%}
+.macho.side .macho-bubble{margin-top:calc(var(--sz,180px) * .04)}
+.macho-bubble::before{content:'';position:absolute;left:-15px;top:.7rem;border:9px solid transparent;border-right:14px solid #14110a;border-left:0}
+.macho-bubble::after{content:'';position:absolute;left:-9px;top:calc(.7rem + 2px);border:7px solid transparent;border-right:11px solid #fffbe6;border-left:0}
+.macho.loss .macho-bubble{background:#e8f1ff;box-shadow:4px 4px 0 #38bdf8,0 6px 14px rgba(0,0,0,.5)}
+.macho.loss .macho-bubble::after{border-right-color:#e8f1ff}
+.macho.from-right .macho-bubble{margin-left:0;margin-right:.45rem;text-align:right;transform-origin:100% 50%}
+.macho.from-right .macho-bubble::before{left:auto;right:-15px;border-right:0;border-left:14px solid #14110a}
+.macho.from-right .macho-bubble::after{left:auto;right:-9px;border-right:0;border-left:11px solid #fffbe6}
+.macho.loss.from-right .macho-bubble::after{border-left-color:#e8f1ff;border-right-color:transparent}
+.macho.from-left{animation:machoL .55s cubic-bezier(.2,1.1,.3,1) both}.macho.from-right{animation:machoR .55s cubic-bezier(.2,1.1,.3,1) both}
+.macho.from-left.bye{animation:machoOutL .45s ease-in forwards}.macho.from-right.bye{animation:machoOutR .45s ease-in forwards}
+@keyframes machoL{0%{transform:translateX(-115vw)}100%{transform:none}}
+@keyframes machoR{0%{transform:translateX(115vw)}100%{transform:none}}
+@keyframes machoOutL{to{transform:translateX(-115vw)}}@keyframes machoOutR{to{transform:translateX(115vw)}}
+@keyframes machoBub{0%{transform:scale(0);opacity:0}100%{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.macho.from-left,.macho.from-right,.macho-bubble{animation:none}.macho.bye{opacity:0}}
+
+/* Name That Theme: waveform + progress */
+.nt-mic{font-size:2.2rem;line-height:1}
+.nt-wavebox{width:100%;max-width:420px}
+.nt-wave{display:flex;align-items:center;justify-content:center;gap:3px;height:64px;padding:.2rem .4rem;background:#0e121b;border:2px solid var(--line);border-radius:12px}
+.nt-wave i{flex:1;min-width:0;height:10%;max-height:100%;border-radius:3px;background:linear-gradient(#fde047,#f59e0b);opacity:.55;transition:height .12s linear}
+.nt-wavebox.live .nt-wave i{opacity:1}
+.nt-prog{height:6px;margin-top:.35rem;border-radius:99px;background:#1b2130;overflow:hidden}.nt-prog-fill{display:block;height:100%;width:0;background:var(--gold)}
+.nt-reveal .portrait{margin:0 auto .3rem;width:84px;height:84px;aspect-ratio:1;object-fit:cover;border-radius:50%}
+.nt-yt-wrap{position:fixed;left:-9999px;top:0;width:200px;height:200px;overflow:hidden;opacity:0;pointer-events:none}
+
+/* portraits: always square, cover-fit, no layout shift */
+.portrait{aspect-ratio:1/1}.portrait img{object-fit:cover;object-position:center top}
+.dc-ans{display:flex;align-items:center;gap:.5rem}.dc-ans p{margin:0;font-weight:700}
+.dc-deep{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-top:.25rem}
+.dc-chip{display:inline-flex;align-items:center;gap:.3rem;background:var(--panel2);border:1px solid var(--line);border-radius:99px;padding:.1rem .55rem .1rem .15rem;font-size:.78rem}
+.dc-chip .portrait.mini{width:22px;height:22px;font-size:.55rem}
+.rg-holehead{display:flex;align-items:center;gap:.5rem}
+.lad-board .t5-row .portrait.mini{width:26px;height:26px;font-size:.6rem}

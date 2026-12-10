@@ -1,4 +1,4 @@
-// Higher or Lower — one question, a rolling chain of up to 20 matchups. The winner stays on its own side.
+// Higher or Lower — one question, a rolling chain of up to 10 matchups. The winner stays on its own side.
 import { h } from '../core/dom.js';
 import { seededShuffle } from '../core/daily.js';
 import { portrait } from '../core/portrait.js';
@@ -9,7 +9,7 @@ import { pyro, ringFlash, isMilestone } from '../core/fx.js';
 // Two sides. The winner stays on its side (left stays left, right stays right); only the losing side gets a new challenger.
 export function createState(p) {
   const order = seededShuffle(p.contenders.map((_, i) => i), p.id);
-  return { order, total: Math.min(20, order.length - 1), k: 0, left: order[0], right: order[1], results: [], firstMiss: null, streak: 0, bestStreak: 0, over: false };
+  return { order, total: Math.min(10, order.length - 1), k: 0, left: order[0], right: order[1], results: [], firstMiss: null, streak: 0, bestStreak: 0, over: false };
 }
 export const matchup = (st) => ({ left: st.left, right: st.right });
 // choice = contender index (the one on screen you think is higher). Ties: either pick is right and your pick stays.
@@ -79,7 +79,7 @@ export default {
       busy = true;
       msg.textContent = r.type === 'right' ? `✅ Correct${isMilestone(st.streak) ? ` · 🔥 ${st.streak} in a row!` : ''}` : '❌ Wrong';
       render(r);
-      setTimeout(() => { busy = false; msg.textContent = ''; render(); }, 1100);
+      setTimeout(() => { busy = false; msg.textContent = ''; render(); }, 450); // quick: just long enough to see green/red
     }
 
     function finish() {
@@ -90,7 +90,7 @@ export default {
       ctx.complete(o);
     }
 
-    el.replaceChildren(h('p', { class: 'prompt' }, p.question), h('p', { class: 'muted small' }, `${p.title}. Pick the one with more ${p.statLabel || 'points'}. The winner stays on its side; a new challenger replaces the loser.`), pips, arena, msg);
+    el.replaceChildren(h('p', { class: 'prompt' }, p.question), pips, arena, msg);
     render();
   },
 };

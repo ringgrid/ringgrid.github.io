@@ -177,7 +177,7 @@ export default {
         kids.push(c.dark ? h('div', { class: 'portrait mini', 'aria-hidden': 'true' }, h('span', { class: 'mono' }, '–')) : portrait(c, 'mini'), h('strong', null, c.name));
         if (reveal) {
           const d = Math.abs(s - c.idealSlot); const bonus = c.dark ? 0 : d === 0 ? 10 : d === 1 ? 5 : 0;
-          kids.push(h('span', { class: `ab-rate${bonus ? ' fit' : ''}` }, `${c.rating}${bonus ? ` +${bonus}` : ''}`));
+          kids.push(h('span', { class: 'ab-score' }, h('b', { class: 'ab-rate' }, String(c.rating)), bonus ? h('i', { class: 'ab-bonus' }, `+${bonus}`) : null));
         }
       } else kids.push(h('span', { class: 'ab-empty' }, canPlace ? 'Place here' : '—'));
       const b = h('button', { type: 'button', class: cls, disabled: !canPlace, 'aria-label': `${side === 'you' ? 'Your' : rivalName} ${roles[s].name}${c ? `: ${c.name}` : ''}` }, ...kids);
@@ -190,7 +190,7 @@ export default {
       const reveal = st.phase === 'done';
       const pop = (side) => (st.money[side] !== lastMoney[side] ? ' pop' : '');
       const rows = [
-        h('div', { class: 'ab-head type' }, h('span', null, header), h('small', null, reveal ? 'FINAL' : `WRESTLER ${Math.min(st.i + 1, st.order.length)}/${st.order.length}`)),
+        h('div', { class: 'ab-head type' }, h('span', null, header), reveal ? null : h('small', null, `WRESTLER ${Math.min(st.i + 1, st.order.length)}/${st.order.length}`)),
         h('div', { class: `ab-head you${pop('you')}` }, h('span', null, 'YOU'), h('strong', null, `$${st.money.you}`)),
         h('div', { class: `ab-head rival${pop('rival')}` }, h('span', null, rivalName.toUpperCase()), h('strong', null, `$${st.money.rival}`)),
       ];
