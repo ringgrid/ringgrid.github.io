@@ -125,3 +125,13 @@ RingPoints are each board's 0 to 100 score. RingRating is the average of today's
 
 ## Draft Grid pool (generated)
 `draft_grid[].pool` is rebuilt by `node scripts/gen_grid.mjs` from the pulled title histories (`build/facts/titles.json`: WWE, Intercontinental, United States, World Tag Team) plus curated Royal Rumble, Money in the Bank and extra WWF/WWE tag-title lists. `pickPct` for names outside the original 15 is an estimate from how many categories they fit. Any wrestler with a portrait entry is a known name: if they do not fit the cell they count as a wrong guess, not "not recognised". Replace the curated lists with pulled facts once the facts run covers Rumble/MITB.
+
+## tiered_quiz (Deep Cuts) — answer tables are shared
+`_shared.dc_cats` holds each category once: `{ "<cat>": { "prompt": "Name a …", "complete": bool, "answers": [[name, points, "alias|alias"], …] } }`.
+A day's puzzle is `{ id, date, title, timeLimit, questions: [{ "cat": "rr" }, …] }`. `js/core/deepcuts_data.js` fills in prompt + answers at load.
+Points (10/30/60/85/100) are assigned by rank inside each category (most reigns/wins and most appearances elsewhere = cheapest). They are ESTIMATES until live player data exists.
+Categories marked `complete: true` (Royal Rumble, Money in the Bank, King of the Ring, WCW) were checked against published lists. The title categories come from `build/facts/titles.json` plus a short stopgap list in `scripts/gen_deepcuts.mjs`; re-run `node scripts/gen_deepcuts.mjs` after the full facts run finishes.
+
+## Daily dating
+All modes now have dated puzzles for Dec 6 2026 → Jan 9 2027 (`node scripts/gen_daily.mjs`, `node scripts/gen_deepcuts.mjs`). The day rolls over at midnight Eastern time (`js/core/daily.js`).
+Grid, Higher/Lower, Score Target and Golf re-mix verified data (different categories / matchups / targets / holes). Keep/Cut, Blind Auction and Guess the Wrestler rotate their few hand-made sets and need new content.

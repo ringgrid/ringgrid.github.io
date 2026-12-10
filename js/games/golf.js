@@ -32,6 +32,11 @@ export function play(p, st, guess) {
   return { type: 'ok', strokes: s, target: hole.target, exact: s === 0 };
 }
 export const total = (st) => st.strokes.reduce((a, b) => a + b, 0);
+// Par: a hole is par 4 (0 = hole-in-one, 1-2 birdie, 3-5 around par, 6-9 bogey), so a 5-hole course is par 20. Under par is possible.
+export const PAR = 4;
+export const coursePar = (count) => PAR * count;
+export const toPar = (strokes, count) => strokes - coursePar(count);
+export const fmtPar = (n) => (n === 0 ? 'E' : n > 0 ? `+${n}` : `\u2212${Math.abs(n)}`);
 
 // The AI golfer: seeded and deterministic. About one hole in eight is dead on; the rest miss by 5-50% of the answer.
 export function aiGuess(p, i) {
@@ -63,7 +68,7 @@ export function buildOutcome(p, st) {
   const points = clamp(Math.round(100 * (1 - t / worst)), 0, 100);
   return { win: t < ai.total, points, score: t, max: worst,
     tier: t === 0 ? 'Perfect Round' : t < ai.total ? (points >= 70 ? 'Tour Pro' : 'Beat the AI') : points >= 40 ? 'Weekend Golfer' : 'Rough Round',
-    summary: `${st.count} holes · ${t} strokes · AI ${ai.total}`,
+    summary: `${st.count} holes · ${t} strokes (${fmtPar(toPar(t, st.count))}) · AI ${ai.total}`,
     detail: encodeDetail(st),
     grid: [st.strokes.map(holeEmoji).join(''), `AI ${ai.strokes.map(holeEmoji).join('')}`] };
 }
@@ -100,19 +105,27 @@ export default {
         const you = { guesses: st.guesses, strokes: st.strokes };
         const rows = [
           h('tr', { class: 'rg-target' }, h('th', null, 'TARGET'), ...Array.from({ length: count }, (_, i) => h('td', null, i < done ? String(p.holes[i].target) : '?')), h('td', { class: 'rg-total' }, '')),
+          h('tr', { class: 'rg-par' }, h('th', null, 'PAR'), ...Array.from({ length: count }, () => h('td', null, String(PAR))), h('td', { class: 'rg-total' }, String(coursePar(count)))),
           row('YOU', 'you', you, 0, st.strokes), row('AI', 'ai', ai, 0, ai.strokes)];
         if (buddy) rows.push(row('BUDDY', 'buddy', buddy, 0, buddy.strokes));
         return h('table', { class: 'rg-sheet' },
-          h('thead', null, h('tr', null, h('th', null, 'HOLE'), ...Array.from({ length: count }, (_, i) => h('th', { class: i === done && !st.over ? 'now' : '' }, [String(i + 1), portrait({ name: p.holes[i].subject?.name || `Hole ${i + 1}`, imageUrl: p.holes[i].subject?.imageUrl }, 'mini')])), h('th', { class: 'rg-total' }, 'SCORE'))),
+          h('thead', null, h('tr', null, h('th', null, 'HOLE'), ...Array.from({ length: count }, (_, i) => h('th', { class: i === done && !st.over ? 'now' : '' }, [String(i + 1), portrait({ name: p.holes[i].subject?.name || `Hole ${i + 1}`, imageUrl: p.holes[i].subject?.imageUrl }, 'mini')])), h('th', { class: 'rg-total' }, 'TOT'))),
           h('tbody', null, rows));
       }
 
+      const fairway = h('div', { class: 'rg-fairway', 'aria-hidden': 'true' });
+      function drawFairway() {
+        const d = st.guesses.length;
+        fairway.replaceChildren(h('div', { class: 'rg-lane' }), ...Array.from({ length: count }, (_, i) => h('span', { class: `rg-flag${i < d ? ' done' : i === d ? ' now' : ''}`, style: `left:${(i + 0.5) * 100 / count}%` }, i < d ? '\u26f3' : String(i + 1))),
+          h('span', { class: 'rg-ball', style: `left:${Math.min(d, count - 0.5) * 100 / count + (d >= count ? 0 : 0.5 * 100 / count - 4)}%` }, '\u26aa'));
+      }
       function render() {
+        drawFairway();
         const i = st.guesses.length;
         const hole = p.holes[Math.min(i, count - 1)];
         sheet.replaceChildren(scorecard());
         if (!st.over) {
-          card.replaceChildren(h('div', { class: 'rg-holehead' }, hole.subject && hole.subject.name ? portrait({ name: hole.subject.name, imageUrl: hole.subject.imageUrl }, 'mini') : null, h('h3', null, `Hole ${hole.hole}`)), h('p', { class: 'prompt' }, hole.prompt), h('p', { class: 'muted small' }, `Unit: ${hole.unit || 'number'}`));
+          card.replaceChildren(h('div', { class: 'rg-holehead' }, hole.subject && hole.subject.name ? portrait({ name: hole.subject.name, imageUrl: hole.subject.imageUrl, eager: true }, 'big') : null, h('div', null, h('h3', null, `Hole ${hole.hole} · Par ${PAR}`), h('small', { class: 'muted' }, hole.subject && hole.subject.name ? hole.subject.name : ''))), h('p', { class: 'prompt' }, hole.prompt), h('p', { class: 'muted small' }, `Unit: ${hole.unit || 'number'}`));
         } else card.replaceChildren();
       }
 
@@ -139,7 +152,7 @@ export default {
         ctx.complete(o);
       }
 
-      body.replaceChildren(h('p', { class: 'prompt' }, p.title), buddy ? h('p', { class: 'challenge-banner' }, `⚔️ Your buddy shot ${buddy.total}. Their card fills in as you play.`) : null, sheet, card, form, msg);
+      body.replaceChildren(h('p', { class: 'prompt' }, p.title), fairway, buddy ? h('p', { class: 'challenge-banner' }, `⚔️ Your buddy shot ${buddy.total}. Their card fills in as you play.`) : null, sheet, card, form, msg);
       render();
       input.focus();
     }

@@ -28,6 +28,7 @@ export function monogram(name) {
 export const isImageUrl = (u) => typeof u === 'string' && /^(https:\/\/|\.{0,2}\/?[\w\-./]+\.(png|jpe?g|webp|gif|svg)(\?|$))/i.test(u.trim());
 
 export function portrait(item, cls = '') {
+  if (item.kind === 'thing' && !imageFor(item.name, item.imageUrl)) return null; // finishers, moves and other non-wrestlers: no letter circle
   const hue = hashString(String(item.name || '')) % 360;
   const box = h('div', { class: `portrait ${cls}`.trim(), style: `--hue:${hue}`, 'aria-hidden': 'true' }, h('span', { class: 'mono' }, monogram(item.name)));
   const src = imageFor(item.name, item.imageUrl);

@@ -77,6 +77,7 @@ export default {
   id: 'keepcut',
   mount(el, ctx) {
     const p = ctx.puzzle;
+    const isThings = /finisher|move|hold|promo|catchphrase|entrance/i.test(p.title || ''); const asItem = (x) => (isThings ? { ...x, kind: 'thing' } : x);
     const st = createState(p);
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
     const stage = h('div', { class: 'kc-stage' });
@@ -89,7 +90,7 @@ export default {
         const i = placed[n];
         const last = st.pos > 0 ? st.order[st.pos - 1] : null;
         return h('li', { class: i != null ? `filled${i === last ? ' just' : ''}` : '' }, h('b', null, `${n + 1}.`),
-          i != null ? portrait(p.items[i], 'mini') : null, h('span', null, i != null ? p.items[i].name : ''));
+          i != null ? portrait(asItem(p.items[i]), 'mini') : null, h('span', null, i != null ? p.items[i].name : ''));
       }));
     };
 
@@ -105,7 +106,7 @@ export default {
         keepBtn.addEventListener('click', () => act('keep'));
         cutBtn.addEventListener('click', () => act('cut'));
         stage.replaceChildren(
-          h('div', { class: 'kc-card' }, portrait(it, 'big'), h('div', null, h('strong', null, it.name), h('span', { class: 'sub' }, it.tag || ''))),
+          h('div', { class: 'kc-card' }, portrait(asItem(it), 'big'), h('div', null, h('strong', null, it.name), h('span', { class: 'sub' }, it.tag || ''))),
           h('div', { class: 'actions two' }, keepBtn, cutBtn));
       } else finish();
     }

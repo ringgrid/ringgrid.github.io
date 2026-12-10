@@ -1,4 +1,5 @@
 // Data loading + resolving "which puzzle am I playing?" (today's Daily / an archive day / any library puzzle).
+import { hydrateDeepCuts } from './deepcuts_data.js';
 import { dailyIndex, puzzleNumber, archiveDays, formatDay, isoFromDay } from './daily.js';
 
 const cache = {};
@@ -18,7 +19,8 @@ export async function loadPortraits() { try { const d = await getJSON('data/port
 // All puzzles live in data/puzzles.json, keyed by each mode's `dataKey`.
 export async function loadPuzzles(mode) {
   const d = await getJSON('data/puzzles.json');
-  return { puzzles: d[mode.dataKey] || [], meta: d.meta, shared: d._shared || {}, schemaPreview: (d._preview || {})[mode.dataKey] };
+  const list = d[mode.dataKey] || [];
+  return { puzzles: mode.dataKey === 'tiered_quiz' ? hydrateDeepCuts(list, d._shared) : list, meta: d.meta, shared: d._shared || {}, schemaPreview: (d._preview || {})[mode.dataKey] };
 }
 
 export function parseSel(s) {

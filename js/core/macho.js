@@ -33,8 +33,36 @@ export function emptiest(w, hgt, bottomOnly) {
   return best || { side: 'left', y: Math.max(top0, vh - hgt), score: 1 };
 }
 
+const MOUTH = { flex: [0.48, 0.38], point: [0.36, 0.41], shocked: [0.43, 0.37] }; // where his mouth sits in each picture (fractions)
+const NS = 'http://www.w3.org/2000/svg';
+
 let current = null; let timer = null; let tapOff = null;
 export function dismiss() { clearTimeout(timer); if (tapOff) { tapOff(); tapOff = null; } if (current) { current.remove(); current = null; } }
+
+// Puts the bubble close to his mouth and joins a short, chunky comic tail to the bubble's edge, pointing at the mouth.
+function aimTail(wrap, fig, mark, bubble, svg, patch) {
+  const wr = wrap.getBoundingClientRect(); const mr = mark.getBoundingClientRect();
+  const m = { x: mr.left + mr.width / 2 - wr.left, y: mr.top + mr.height / 2 - wr.top };
+  const W = wrap.offsetWidth; const fw = fig.offsetWidth; const right = wrap.classList.contains('from-right'); const GAP = 40;
+  if (!right) { const left = Math.max(6, Math.round(m.x + GAP - fw)); bubble.style.marginLeft = `${left}px`; bubble.style.maxWidth = `${Math.max(120, W - fw - left - 4)}px`; }
+  else { const rm = Math.max(6, Math.round(W - fw - (m.x - GAP))); bubble.style.marginRight = `${rm}px`; bubble.style.maxWidth = `${Math.max(120, W - fw - rm - 4)}px`; }
+  const bw = bubble.offsetWidth; const bh = bubble.offsetHeight;
+  bubble.style.marginTop = `${Math.max(0, Math.round(m.y - bh / 2))}px`; // bubble sits level with his mouth
+  const bx = bubble.offsetLeft; const by = bubble.offsetTop;
+  const cx = bx + bw / 2; const cy = by + bh / 2; const dx = m.x - cx; const dy = m.y - cy;
+  const horizontal = Math.abs(dx) / bw >= Math.abs(dy) / bh; const hw = 12; const LEN = 30; let pts; let pr;
+  if (horizontal) {
+    const sgn = dx < 0 ? -1 : 1; const ex = dx < 0 ? bx : bx + bw; const ey = Math.min(Math.max(m.y, by + 20), by + bh - 20);
+    const len = Math.min(LEN, Math.max(14, Math.abs(m.x - ex) - 10)); const tipY = ey + (m.y - ey) * 0.6;
+    pts = [[ex - sgn * 2, ey - hw], [ex + sgn * len, tipY], [ex - sgn * 2, ey + hw]]; pr = [ex - 4, ey - hw + 3, 8, hw * 2 - 6];
+  } else {
+    const sgn = dy < 0 ? -1 : 1; const ey = dy < 0 ? by : by + bh; const ex = Math.min(Math.max(m.x, bx + 20), bx + bw - 20);
+    const len = Math.min(LEN, Math.max(14, Math.abs(m.y - ey) - 10)); const tipX = ex + (m.x - ex) * 0.6;
+    pts = [[ex - hw, ey - sgn * 2], [tipX, ey + sgn * len], [ex + hw, ey - sgn * 2]]; pr = [ex - hw + 3, ey - 4, hw * 2 - 6, 8];
+  }
+  svg.replaceChildren(); const poly = document.createElementNS(NS, 'polygon'); poly.setAttribute('points', pts.map((q) => q.join(',')).join(' ')); svg.append(poly);
+  patch.replaceChildren(); const r = document.createElementNS(NS, 'rect'); [['x', pr[0]], ['y', pr[1]], ['width', pr[2]], ['height', pr[3]]].forEach(([k, v]) => r.setAttribute(k, v)); patch.append(r); // hides the bubble border where the tail joins
+}
 
 export function machoSay(kind, opts = {}) {
   if (!LINES[kind]) return null;
@@ -43,20 +71,26 @@ export function machoSay(kind, opts = {}) {
   const line = opts.line || pick(LINES[kind]);
   const pose = opts.pose || pick(POSES[kind]);
   const img = new Image(); img.alt = ''; img.decoding = 'async'; img.className = 'macho-img'; img.src = ASSET(pose);
-  const wrap = h('div', { class: `macho ${kind} pose-${pose}`, 'aria-hidden': 'true' }, h('div', { class: 'macho-fig' }, img), h('div', { class: 'macho-bubble' }, h('span', null, line)));
+  const [mx, my] = MOUTH[pose] || [0.45, 0.38];
+  const mark = h('span', { class: 'macho-mouth', style: `left:${mx * 100}%;top:${my * 100}%` });
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'macho-tail');
+  const patch = document.createElementNS(NS, 'svg'); patch.setAttribute('class', 'macho-tail macho-patch');
+  const bubble = h('div', { class: 'macho-bubble' }, h('span', null, line));
+  const fig = h('div', { class: 'macho-fig' }, h('div', { class: 'macho-body' }, img, mark));
+  const wrap = h('div', { class: `macho ${kind} pose-${pose}`, 'aria-hidden': 'true' }, svg, fig, bubble, patch);
   const show = () => {
     if (wrap.isConnected) return;
-    const vw = (window.visualViewport ? window.visualViewport.width : innerWidth);
-    const sz = Math.round(Math.min(Math.max(vw * 0.74, 200), 400)); // big, scaled to the screen
-    const w = Math.min(vw, Math.round(sz * 1.45));
-    const low = emptiest(w, Math.round(sz * 0.66), true); // standing on the bottom edge
-    const mid = emptiest(w, Math.round(sz * 0.95)); // leaning out of a side edge, anywhere down the screen
-    const side = low.score <= mid.score - 0.1 || (Math.abs(low.score - mid.score) < 0.1 && Math.random() < 0.5);
-    const spot = side ? low : mid; const mode = side ? 'low' : 'side';
+    const vw = (window.visualViewport ? window.visualViewport.width : innerWidth); const vh = (window.visualViewport ? window.visualViewport.height : innerHeight);
+    const sz = Math.round(Math.min(Math.max(Math.min(vw * 0.74, vh * 0.66), 200), 620)); // big, scaled to the screen
+    const w = Math.min(vw, Math.round(sz * 1.5));
+    const short = line.length <= 30;
+    const mode = opts.mode || (short ? 'up' : 'side'); // short callouts stand up from the bottom; long ones lean out of a side edge
+    const spot = mode === 'up' ? emptiest(w, Math.round(sz * 0.62), true) : emptiest(w, Math.round(sz * 0.95));
     wrap.style.setProperty('--sz', `${sz}px`); wrap.style.width = `${w}px`;
     wrap.classList.add(mode, spot.side === 'left' ? 'from-left' : 'from-right'); wrap.style[spot.side] = '0';
-    if (mode === 'side') wrap.style.top = `${Math.round(spot.y)}px`;
+    if (mode === 'up') wrap.style.bottom = '0'; else wrap.style.top = `${Math.round(spot.y)}px`;
     document.body.append(wrap); current = wrap;
+    aimTail(wrap, fig, mark, bubble, svg, patch); requestAnimationFrame(() => { if (wrap.isConnected) aimTail(wrap, fig, mark, bubble, svg, patch); });
     const bye = () => { if (!wrap.isConnected || wrap.classList.contains('bye')) return; clearTimeout(timer); wrap.classList.add('bye'); timer = setTimeout(dismiss, 500); };
     timer = setTimeout(bye, opts.ms || 7000);
     const arm = setTimeout(() => document.addEventListener('pointerdown', bye, true), 350); // a tap anywhere slides him out (the tap still works normally)

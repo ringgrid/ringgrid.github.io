@@ -1,5 +1,5 @@
 // Blind $20 Head-to-Head Draft Auction (Build a Show / Faction / Wrestler).
-// Wrestlers are revealed one at a time with their ratings hidden until the final reveal. Both sides bid blind (sealed); the higher bid wins and pays its own bid.
+// Wrestlers are revealed one at a time with their ratings hidden until the final reveal. Open bidding war: you bid, the rival raises or drops, back and forth until one side stops; the winner pays its own last bid.
 // When one side hits $0 or fills every slot, the other side may claim each remaining match for $1 or pass it
 // (a pass hands it to the locked-out side if they still have an open slot).
 import { h } from '../core/dom.js';
@@ -19,9 +19,10 @@ export function createState(p) {
     order: seededShuffle(p.pool.map((_, i) => i), `${p.id}:order`), i: 0,
     money: { you: p.budget, rival: p.budget },
     cards: { you: Array(n).fill(null), rival: Array(n).fill(null) },
-    phase: 'bid', pending: null, log: [],
+    phase: 'bid', pending: null, log: [], bid: freshBid(),
   };
 }
+const freshBid = () => ({ high: 0, leader: null, you: 0, rival: 0, rounds: 0 });
 export const openCount = (st, side) => st.cards[side].filter((c) => !c).length;
 export const isLocked = (st, side) => st.money[side] <= 0 || openCount(st, side) === 0;
 export const currentItem = (p, st) => (st.i < st.order.length ? p.pool[st.order[st.i]] : null);
@@ -52,7 +53,7 @@ function advance(p, st) {
     const item = currentItem(p, st);
     const ly = isLocked(st, 'you'); const lr = isLocked(st, 'rival');
     if (!item || (ly && lr)) { finalize(p, st); return; }
-    if (!ly && !lr) { st.phase = 'bid'; return; }
+    if (!ly && !lr) { st.phase = 'bid'; st.bid = freshBid(); return; }
     if (!ly) { st.phase = 'claim'; return; } // rival locked out: you decide
     // you are locked out: the rival decides
     const remaining = st.order.length - st.i;
@@ -81,6 +82,53 @@ export function resolveBid(p, st, rawBid) {
   if (winner === 'rival') { st.money.rival -= rb; put(st, 'rival', bestSlot(st, 'rival', item), item); }
   advance(p, st);
   return ev;
+}
+
+// ----- open bidding war -----
+// The rival's hidden ceiling for this wrestler: its usual max +/-1, sometimes 2 extra (it can be baited into overpaying), never more than its cash.
+export function rivalCeiling(p, st, item) {
+  if (!openCount(st, 'rival') || st.money.rival < 1) return 0;
+  const jitter = Math.floor(R(p, `j${st.i}`) * 3) - 1; const greed = R(p, `o${st.i}`) < 0.2 ? 2 : 0;
+  return clamp((item.aiMaxBid || 0) + jitter + greed, 0, st.money.rival);
+}
+export const minBid = (st) => st.bid.high + 1;
+
+function settle(p, st, winner) {
+  const item = currentItem(p, st);
+  const price = winner === 'you' ? st.bid.you : winner === 'rival' ? st.bid.rival : 0;
+  const ev = { type: 'bid', item, you: st.bid.you, rival: st.bid.rival, winner, price, rounds: st.bid.rounds };
+  st.log.push(ev);
+  if (winner === 'you') { st.money.you -= price; st.pending = item; st.phase = 'place'; return ev; }
+  if (winner === 'rival') { st.money.rival -= price; put(st, 'rival', bestSlot(st, 'rival', item), item); }
+  advance(p, st);
+  return ev;
+}
+
+// You bid `amount` (at least $1 above the current high bid). The rival raises, or drops out and you win at your price.
+export function openBid(p, st, amount) {
+  if (st.phase !== 'bid') return { type: 'invalid' };
+  const item = currentItem(p, st); const amt = Math.floor(Number(amount));
+  if (!Number.isFinite(amt) || amt < minBid(st) || amt > st.money.you) return { type: 'invalid' };
+  st.bid.you = amt; st.bid.high = amt; st.bid.leader = 'you'; st.bid.rounds++;
+  const max = rivalCeiling(p, st, item);
+  if (amt < max && R(p, `b${st.i}:${st.bid.rounds}`) > 0.08) { // a small chance it folds early
+    const y = Math.min(max, amt + 1 + (R(p, `r${st.i}:${st.bid.rounds}`) < 0.3 ? 1 : 0));
+    st.bid.rival = y; st.bid.high = y; st.bid.leader = 'rival';
+    return { type: 'raise', rival: y, high: y };
+  }
+  return { ...settle(p, st, 'you'), type: 'won' };
+}
+
+// Let them have it: the rival wins at its last bid. If nobody has bid yet the rival takes it for $1 (if it wants it), otherwise it goes unsold.
+export function passBid(p, st) {
+  if (st.phase !== 'bid') return { type: 'invalid' };
+  const item = currentItem(p, st);
+  if (st.bid.leader !== 'rival') {
+    if (st.bid.leader === 'you') return { type: 'invalid' };
+    if (rivalCeiling(p, st, item) >= 1) { st.bid.rival = 1; st.bid.high = 1; st.bid.leader = 'rival'; st.bid.rounds++; return { ...settle(p, st, 'rival'), type: 'lost' }; }
+    return { ...settle(p, st, null), type: 'unsold' };
+  }
+  return { ...settle(p, st, 'rival'), type: 'lost' };
 }
 
 export function claim(p, st, take) {
@@ -144,7 +192,7 @@ export function describe(ev, p) {
   const who = (s) => (s === 'you' ? 'You' : p.opponentName || 'Rival');
   if (ev.type === 'bid') {
     if (!ev.winner) return `Nobody bid on ${ev.item.name}. It goes unsold.`;
-    return `${ev.item.name}: you bid $${ev.you}, ${p.opponentName || 'Rival'} bid $${ev.rival} → ${who(ev.winner)} win${ev.winner === 'you' ? '' : 's'} it.`;
+    return `${ev.item.name}: ${who(ev.winner)} win${ev.winner === 'you' ? '' : 's'} it for $${ev.price != null ? ev.price : Math.max(ev.you, ev.rival)}${ev.you && ev.rival ? ` (you $${ev.you}, ${p.opponentName || 'Rival'} $${ev.rival})` : ''}.`;
   }
   if (ev.type === 'claim') return `${who(ev.by)} claimed ${ev.item.name} for $1.`;
   if (ev.type === 'pass') return `${who(ev.by)} passed on ${ev.item.name}${ev.to ? ` — ${who(ev.to)} got it free` : ' — nobody could take it'}.`;
@@ -210,11 +258,18 @@ export default {
       const item = currentItem(p, st);
       const stage = h('div', { class: 'ab-stage' }, portrait(item, 'big'), h('div', null, h('strong', null, item.name), h('span', { class: 'sub' }, 'Rating hidden until the final reveal')));
       if (st.phase === 'bid') {
-        const input = h('input', { class: 'input', type: 'number', min: '0', max: String(st.money.you), value: '1', inputmode: 'numeric', 'aria-label': 'Your bid in dollars' });
-        const form = h('form', { class: 'guess-form' }, input, h('button', { class: 'btn primary', type: 'submit' }, 'Bid'),
-          h('button', { class: 'btn ghost', type: 'button', onClick: () => bid(0) }, 'Pass'));
-        form.addEventListener('submit', (e) => { e.preventDefault(); bid(input.value); });
-        action.append(stage, h('p', { class: 'muted small' }, 'Blind bids. The higher bid wins and pays its own price. Bid $0 to pass.'), form);
+        const lead = st.bid.leader; const min = minBid(st); const cash = st.money.you;
+        if (want < min) want = min; if (want > cash) want = cash;
+        const can = cash >= min;
+        const line = lead === 'rival' ? `${rivalName} bids $${st.bid.high}. Raise it, or let them have it.` : 'Nobody has bid yet. Open at $1, or pass.';
+        const step = (d) => { want = Math.min(cash, Math.max(min, want + d)); render(); };
+        const bar = h('div', { class: 'au-bidbar' },
+          h('button', { class: 'btn ghost au-step', type: 'button', disabled: busy || want <= min, 'aria-label': 'Lower bid', onClick: () => step(-1) }, '\u25bc'),
+          h('button', { class: 'btn primary big au-go', type: 'button', disabled: busy || !can, onClick: () => bidNow(want) }, can ? `Bid $${want}` : 'Out of cash'),
+          h('button', { class: 'btn ghost au-step', type: 'button', disabled: busy || want >= cash, 'aria-label': 'Raise bid', onClick: () => step(1) }, '\u25b2'));
+        const letGo = h('button', { class: 'btn ghost au-pass', type: 'button', disabled: busy, onClick: () => passNow() }, lead === 'rival' ? `Let them have it ($${st.bid.high})` : 'Pass');
+        const tag = h('div', { class: `au-high${lead === 'rival' ? ' rival' : ''}` }, h('small', null, 'CURRENT BID'), h('strong', null, st.bid.high ? `$${st.bid.high}` : '\u2014'), h('small', null, lead === 'rival' ? rivalName : lead === 'you' ? 'You' : ''));
+        action.append(stage, tag, h('p', { class: 'muted small au-line' }, busy ? `${rivalName} is thinking\u2026` : line), bar, letGo);
       } else {
         action.append(stage, h('p', { class: 'muted small' }, `${rivalName} is locked out. Claim for $1 or pass them the pick.`),
           h('div', { class: 'actions two' },
@@ -223,7 +278,16 @@ export default {
       }
     }
     const say = (ev) => { msg.textContent = describe(ev, p); };
-    function bid(v) { say(resolveBid(p, st, v)); render(); }
+    let want = 1; let busy = false;
+    function bidNow(v) {
+      busy = true; render();
+      setTimeout(() => {
+        busy = false; const r = openBid(p, st, v);
+        if (r.type === 'raise') { msg.textContent = `${rivalName} raises to $${r.rival}.`; want = r.high + 1; } else { if (r.type === 'won') say(r); want = 1; }
+        render();
+      }, 650);
+    }
+    function passNow() { const r = passBid(p, st); say(r); want = 1; render(); }
 
     function finish() {
       const r = result(p, st);
@@ -233,7 +297,7 @@ export default {
 
     el.replaceChildren(
       h('p', { class: 'prompt' }, p.title),
-      h('p', { class: 'muted small' }, `Each side has $${p.budget} and ${n} rows. A wrestler in his best row earns +10 (one row away +5). Empty rows score as Vacant (55).`),
+      h('p', { class: 'muted small' }, `Each side has $${p.budget} and ${n} rows. Bid $1 or more, and the rival can raise: the last bid standing wins and pays its own price. Ratings stay hidden, so don't overpay! A wrestler in his best row earns +10 (one row away +5). Empty rows score as Vacant (55).`),
       board, action, msg);
     render();
   },

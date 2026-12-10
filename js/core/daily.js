@@ -1,7 +1,10 @@
-// Date-based daily seeding. A "day" is the number of days since 1970-01-01 of the player's LOCAL calendar date.
+// Date-based daily seeding. A "day" is the number of days since 1970-01-01 of the calendar date in Eastern time.
 const MS = 86400000;
 
+// Everyone rolls over to the new puzzle at midnight Eastern time (America/New_York), wherever they are.
+const ET = typeof Intl !== 'undefined' ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }) : null;
 export function dayNumber(date = new Date()) {
+  if (ET) { const [y, m, d] = ET.format(date).split('-').map(Number); return Math.floor(Date.UTC(y, m - 1, d) / MS); }
   return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / MS);
 }
 export function epochDay(iso) {

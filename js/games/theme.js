@@ -24,7 +24,8 @@ export function tierCounts(rounds) {
 export function dailyRounds(p, shared = {}) {
   const all = p.tracks || (shared && shared[p.tracksRef]) || [];
   return TIERS.map((t) => {
-    const pool = all.filter((x) => x.tier === t);
+    let pool = all.filter((x) => x.tier === t);
+    if (pool.some((x) => youtubeFor(x))) pool = pool.filter((x) => youtubeFor(x)); // audio-only game: use tracks with a working video id whenever there are any
     if (!pool.length) return null;
     return pool[Math.floor(mulberry32(hashString(`${p.id}:${t}`))() * pool.length)];
   }).filter(Boolean);
@@ -74,12 +75,16 @@ export default {
   id: 'theme',
   mount(el, ctx) {
     const p = ctx.puzzle;
-    const rounds = dailyRounds(p, ctx.pf && ctx.pf.shared);
+    const rounds = dailyRounds(p, ctx.pf && ctx.pf.shared).filter((r) => youtubeFor(r)); // only rounds with audio
     const stage = h('div', { class: 'nt' });
     const content = h('div'); const holder = h('div', { class: 'nt-yt-wrap', 'aria-hidden': 'true' }); // the player lives here, outside the screens, so Replay still works on the answer screen
     stage.append(content, holder);
     const gone = () => !stage.isConnected;
     el.replaceChildren(stage);
+    if (!rounds.length) { // audio-only: with no video ids filled in yet there is nothing fair to play
+      stage.replaceChildren(h('div', { class: 'nt-box' }, h('p', { class: 'prompt dup' }, p.title), h('p', null, '🎧 Theme songs are being set up. Audio rounds are coming very soon.'), h('p', { class: 'muted small' }, 'Try another game in the meantime.')));
+      return;
+    }
     const results = [];
     let i = 0; let player = null; let poll = null;
 
@@ -87,7 +92,6 @@ export default {
     const killPlayer = () => { stopAll(); if (player) { try { player.destroy(); } catch { /* ignore */ } player = null; } holder.replaceChildren(); };
 
     const badge = (r) => h('div', { class: `nt-badge ${r.tier.toLowerCase()}` }, `Round ${i + 1}/${rounds.length} · ${r.tier} · ${clipSecondsFor(r)}s clip`);
-    const clueCard = (r) => h('div', { class: 'nt-clue' }, h('span', null, 'CLUE'), h('strong', null, r.lyricOrClue || '🎧 Listen…'));
     const revealCard = (r, ok) => h('div', { class: `nt-reveal${ok ? ' good' : ' bad'}` }, portrait({ name: r.answer, imageUrl: r.imageUrl }, 'big'), h('span', null, 'THE ANSWER'), h('strong', null, r.answer), h('em', null, `“${r.themeTitle}”`));
 
     // Animated bars + progress line. This is a simulated visual: the YouTube player's audio can't be read by the page.
@@ -122,8 +126,8 @@ export default {
       form.addEventListener('submit', (e) => { e.preventDefault(); if (input.value.trim()) reveal(r, isCorrect(r, input.value), yt); });
       const giveUp = h('button', { type: 'button', class: 'btn ghost', onClick: () => reveal(r, false, yt) }, 'Give up');
       let audioOk = false; let played = false;
-      const textFallback = () => { audioOk = false; playBtn.hidden = true; wave.box.hidden = true; status.textContent = yt ? 'The clip could not load, so here is a text clue instead.' : 'No audio for this one yet, so here is a text clue.'; if (!clue.isConnected) form.before(clue); input.focus(); };
-      const clue = clueCard(r);
+      const skipBtn = h('button', { type: 'button', class: 'btn ghost', onClick: () => reveal(r, false, yt) }, 'Skip this round');
+      const textFallback = () => { audioOk = false; playBtn.hidden = true; wave.box.hidden = true; status.textContent = 'The clip could not load. Check your connection, then skip this round.'; if (!skipBtn.isConnected) form.before(skipBtn); };
 
       function playClip() {
         if (!player || !audioOk) return;

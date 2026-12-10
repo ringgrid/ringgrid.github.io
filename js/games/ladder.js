@@ -90,6 +90,7 @@ export default {
         dupe: 'Already tried that.', empty: 'Type a name first.', over: '' }[r.type] ?? '';
       if (r.type === 'hit' || r.type === 'wrong') input.value = '';
       render();
+      if (r.type === 'wrong') { list.classList.remove('fall'); void list.offsetWidth; list.classList.add('fall'); }
       if (!st.over) input.focus();
     });
     giveBtn.addEventListener('click', () => { giveUp(st); render(); });

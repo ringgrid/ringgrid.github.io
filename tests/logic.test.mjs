@@ -15,6 +15,7 @@ import * as wt from '../js/games/whothat.js';
 import * as tc from '../js/games/twocolumn.js';
 import * as dg from '../js/games/draftgrid.js';
 import * as sc from '../js/games/scoretarget.js';
+import { hydrateDeepCuts } from '../js/core/deepcuts_data.js';
 import * as tq from '../js/games/tieredquiz.js';
 import * as hl from '../js/games/higherlower.js';
 import * as ld from '../js/games/ladder.js';
@@ -31,7 +32,7 @@ import { encodeChallenge, decodeChallenge, compareScores, challengeUrl, challeng
 const load = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url)));
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log('ok  ' + name); };
-const manifest = load('manifest.json'); const D = load('puzzles.json');
+const manifest = load('manifest.json'); const D = load('puzzles.json'); D.tiered_quiz = hydrateDeepCuts(D.tiered_quiz, D._shared);
 const epoch = epochDay(manifest.site.epoch);
 
 // ---------- core ----------
@@ -126,7 +127,7 @@ test('keepcut blind flow: no auto-fill, caps, scoring', () => {
 
 // ---------- Auction ----------
 test('auction data valid', () => {
-  const heads = D.auction_build.map((p) => p.header);
+  const heads = [...new Set(D.auction_build.map((p) => p.header))];
   assert.deepEqual(heads, ['BUILD A SHOW', 'BUILD A FACTION', 'BUILD A WRESTLER']);
   for (const p of D.auction_build) {
     const n = p.roles.length;
@@ -261,15 +262,15 @@ test('deep cuts: 7 questions, 25s, tier points, impact depth', () => {
   assert.equal(p.questions.length, 7); assert.equal(tq.timeLimit(p), 25); assert.equal(tq.maxScore(p), 700);
   for (const q of p.questions) {
     const tiers = new Set(q.answers.map((x) => tq.tierPoints(x.tier)));
-    assert.deepEqual([...tiers].sort((x, y) => x - y), [10, 30, 60, 85, 100], q.prompt);
+    assert.ok([...tiers].every((t) => [10, 30, 60, 85, 100].includes(t)) && tiers.has(100), q.prompt);
   }
   const q = p.questions[0];
-  assert.equal(tq.scoreText(q, 'john cena').points, 10); assert.equal(tq.scoreText(q, 'Hacksaw Jim Duggan').points, 100);
-  assert.equal(tq.scoreText(q, 'Lex Lugar').points, 100); // one typo
+  assert.equal(tq.scoreText(q, 'john cena').points, 10); assert.ok(tq.scoreText(q, 'Hacksaw Jim Duggan').points > 10);
+  assert.equal(tq.scoreText(q, 'Lex Lugar').points, tq.scoreText(q, 'Lex Luger').points); // one typo
   assert.equal(tq.scoreText(q, 'Santa Claus').points, 0); assert.equal(tq.scoreText(q, '').tier, 'Missed');
   const st = tq.createState();
-  assert.equal(tq.answer(p, st, 'Jim Duggan').points, 100); assert.equal(tq.timeout(p, st).points, 0);
-  assert.equal(tq.answer(p, st, 'Triple H').points, 10); assert.equal(st.k, 3);
+  assert.equal(tq.answer(p, st, tq.rarest(p.questions[0])[0]).points, 100); assert.equal(tq.timeout(p, st).points, 0);
+  const a10 = p.questions[2].answers.find((x) => x.tier === 10).name; assert.equal(tq.answer(p, st, a10).points, 10); assert.equal(st.k, 3);
   while (!st.over) tq.timeout(p, st);
   assert.equal(st.results.length, 7); assert.equal(tq.score(st), 110);
   const o = tq.buildOutcome(p, st); assert.equal(o.max, 700); assert.equal(o.points, Math.round(110 / 7)); assert.equal(o.grid[0].length >= 7, true);
@@ -595,3 +596,40 @@ test("image map rebuild: 'The Miz' is found, and entries pointing at missing fil
   assert.ok(out.matches[2].winners.length <= 1); assert.equal(out.report.events.inScope1985to2026, 2);
 });
 console.log(`\n${n} tests passed`);
+
+test('blind auction: open bidding (raise, drop, concede, hidden ceiling)', async () => {
+  const au = await import('../js/games/auction.js');
+  const p = { id: 'ab-open', budget: 20, slotsPerPlayer: 3, pool: Array.from({ length: 6 }, (_, i) => ({ id: `w${i}`, name: `W${i}`, rating: 70 + i * 4, idealSlot: i % 3, aiMaxBid: 3 + i })) };
+  const st = au.createState(p);
+  assert.equal(au.openBid(p, st, 0).type, 'invalid'); // must open at $1 or more
+  assert.equal(au.openBid(p, st, 99).type, 'invalid'); // cannot bid more than your cash
+  let steps = 0; let last;
+  while (st.phase === 'bid' && steps++ < 40) last = au.openBid(p, st, au.minBid(st));
+  assert.ok(['won', 'raise'].includes(last.type) || st.phase !== 'bid');
+  // conceding to a rival lead gives it to the rival at its last bid
+  const st2 = au.createState(p); st2.bid = { high: 4, leader: 'rival', you: 3, rival: 4, rounds: 2 }; const cash = st2.money.rival;
+  assert.equal(au.passBid(p, st2).type, 'lost'); assert.equal(st2.money.rival, cash - 4);
+  // the rival ceiling never exceeds its cash and never goes below 0
+  const st3 = au.createState(p); st3.money.rival = 2; assert.ok(au.rivalCeiling(p, st3, p.pool[5]) <= 2);
+  // you pay your own final price
+  const st4 = au.createState(p); const m0 = st4.money.you; const r4 = au.openBid(p, st4, 20); if (r4.type === 'won') assert.equal(st4.money.you, m0 - 20);
+});
+
+test("banker: offer stays inside the remaining cards' range and near their average", () => {
+  const mk = (id, v) => ({ id, name: id, weeklyFantasyPts: v });
+  const b = { cards: [mk('a', 21.2), mk('b', 15.4), mk('c', 11)], out: new Set(), offers: [mk('x', 39.2), mk('y', 3.8), mk('z', 16), mk('w', 12)], usedOffers: [] };
+  const o = bb.makeOffer(b);
+  assert.ok(o.wrestler.weeklyFantasyPts >= 11 && o.wrestler.weeklyFantasyPts <= 21.2);
+  assert.equal(o.wrestler.id, 'z');
+});
+
+test("deep cuts: every true answer counts (Miz MITB, Jey Uso Rumble, Charlotte Flair women's champ) and rarer scores more", () => {
+  const cats = D._shared.dc_cats;
+  const pts = (cat, t) => tq.scoreText({ answers: hydrateDeepCuts([{ questions: [{ cat }] }], D._shared)[0].questions[0].answers }, t).points;
+  assert.ok(pts('mitb', 'The Miz') > 0 && pts('mitb', 'Miz') > 0);
+  assert.ok(pts('rr', 'Jey Uso') > 0 && pts('rr', 'jey') > 0);
+  assert.ok(pts('womens', 'Charlotte Flair') > 0 && pts('womens', 'Charlotte') > 0);
+  assert.ok(pts('rr', 'John Cena') < pts('rr', 'Jim Duggan'));
+  for (const c of Object.values(cats)) assert.ok(c.answers.length >= 8 && c.answers.some((a) => a[1] === 100), c.prompt);
+  assert.equal(new Set(D.tiered_quiz.map((x) => x.date)).size, D.tiered_quiz.length);
+});

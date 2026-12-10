@@ -61,7 +61,7 @@ export default {
           h('div', null, h('small', null, 'TOTAL'), h('b', { class: st.picks.length ? 'tick' : '' }, String(st.total))),
           h('div', null, h('small', null, 'TARGET'), h('b', null, String(p.target))),
           h('div', null, h('small', null, 'PICKS'), h('b', null, `${st.picks.length}/${p.slots}`))),
-        h('div', { class: 'st-bar', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, (st.total / p.target) * 100)}%` })),
+        h('div', { class: `st-bar${st.total / p.target >= 0.9 ? ' hot' : st.total / p.target >= 0.7 ? ' warm' : ''}`, 'aria-hidden': 'true' }, h('i', { style: `width:${Math.min(100, (st.total / p.target) * 100)}%` }), h('em', { class: 'zone' }, 'DANGER')),
         h('p', { class: 'st-rule' }, st.bust ? '💥 Busted!' : `Hit the target without going over, or you bust. ${left} to go.`));
       cards.replaceChildren(...order.map((i) => {
         const picked = st.picks.includes(i); const e = p.pool[i];

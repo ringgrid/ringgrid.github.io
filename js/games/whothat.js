@@ -80,6 +80,7 @@ export default {
       if (st.over) return finish();
       const r = current(p, st); const reveal = st.phase === 'reveal';
       const pic = picture(r, reveal, level(st));
+      if (reveal) pic.classList.add('colorize'); else if (st.wrong.length) pic.classList.add('oops'); else pic.classList.add('sweep');
       const dots = h('div', { class: 'pips', 'aria-hidden': 'true' }, Array.from({ length: MAX_GUESSES }, (_, k) => h('i', { class: k < st.wrong.length ? 'bad' : '' })));
       const kids = [pic, dots];
       if (!reveal) {

@@ -34,7 +34,7 @@ export function startBoard(run) {
   const owned = ownedNames(run);
   const avail = slot.pool.filter((w) => free(owned, w));
   const cards = seededShuffle(avail.map((w) => w.id), `${run.p.id}:${run.idx}`).slice(0, BOARD_SIZE).map((id) => avail.find((w) => w.id === id));
-  const offers = slot.offers.filter((w) => free(owned, w) && !cards.some((c) => c.id === w.id));
+  const offers = [...slot.offers, ...avail].filter((w, k, a) => free(owned, w) && !cards.some((c) => c.id === w.id) && a.findIndex((x) => x.id === w.id) === k);
   run.board = { slot, cards, offers, usedOffers: [], held: null, out: new Set(), rounds: planRounds(cards.length), round: 0, left: 0, phase: 'hold', offer: null, result: null, dealt: false };
   return run.board;
 }
@@ -59,12 +59,14 @@ export function hold(b, i) {
 // The Banker's call: the unused offer closest to the rounded average of the cards still in play.
 export function makeOffer(b) {
   const rem = remaining(b);
-  const avg = r1(rem.reduce((s, i) => s + pts(b.cards[i]), 0) / rem.length);
-  let best = null;
-  for (const o of b.offers) {
-    if (b.usedOffers.includes(o.id)) continue;
-    if (!best || Math.abs(pts(o) - avg) < Math.abs(pts(best) - avg)) best = o;
-  }
+  const vals = rem.map((i) => pts(b.cards[i]));
+  const avg = r1(vals.reduce((s, v) => s + v, 0) / rem.length);
+  const lo = Math.min(...vals); const hi = Math.max(...vals);
+  const open = b.offers.filter((o) => !b.usedOffers.includes(o.id));
+  const near = (list) => list.reduce((best, o) => (!best || Math.abs(pts(o) - avg) < Math.abs(pts(best) - avg) ? o : best), null);
+  // The offer must sit inside the range of cards still in play (so it never beats the best card or undercuts the worst).
+  const inRange = open.filter((o) => pts(o) >= lo && pts(o) <= hi);
+  const best = near(inRange) || near(open);
   return best ? { wrestler: best, avg } : null;
 }
 
@@ -245,7 +247,7 @@ export default {
         return btn;
       });
       const sorted = b.cards.map((_, i) => i).sort((x, y) => pts(b.cards[y]) - pts(b.cards[x]));
-      const items = sorted.map((i) => h('li', { class: tierOf(b, i) }, h('span', null, b.cards[i].name), h('b', null, String(pts(b.cards[i])))));
+      const items = sorted.map((i) => h('li', { class: tierOf(b, i) }, portrait({ name: membersOf(b.cards[i])[0], imageUrl: b.cards[i].imageUrl }, 'chip'), h('span', null, b.cards[i].name), h('b', null, String(pts(b.cards[i])))));
       const panel = h('div', { class: 'bb-panel' });
       const chips = sorted.map((i) => h('span', { class: `bb-chip ${tierOf(b, i)}` }, String(pts(b.cards[i]))));
       area.replaceChildren(h('h3', { class: 'bb-title' }, b.slot.label), h('div', { class: 'bb-chips', 'aria-hidden': 'true' }, h('small', null, 'IN PLAY'), chips),
@@ -288,11 +290,11 @@ export default {
         const key = `${b.round}:${b.offer.wrestler.id}`;
         if (callKey !== key) {
           callKey = key; closeCall(); clearTimeout(callTimer);
-          // wait ~3 seconds so you can see the card you just flipped before the phone rings
+          // wait ~1.5 seconds so you can see the card you just flipped before the phone rings
           callTimer = setTimeout(() => {
             if (!view || view.b !== b || b.phase !== 'offer' || callKey !== key) return;
             closeCall = openCall(document.body, b, () => { callKey = ''; deal(b); msg.textContent = ''; paint(); }, () => { callKey = ''; noDeal(b); msg.textContent = ''; paint(); });
-          }, 3000);
+          }, 1500);
         }
       } else if (b.phase === 'final') {
         const other = remaining(b).find((i) => i !== b.held);

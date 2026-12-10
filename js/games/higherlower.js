@@ -4,6 +4,13 @@ import { seededShuffle } from '../core/daily.js';
 import { portrait } from '../core/portrait.js';
 import { clamp } from '../core/rating.js';
 import { pyro, ringFlash, isMilestone } from '../core/fx.js';
+import { machoSay } from '../core/macho.js';
+
+// Counts a number up from 0 so the reveal has some drama.
+function countUp(node, to, ms = 520) {
+  const end = Number(to); if (!Number.isFinite(end) || matchMedia('(prefers-reduced-motion: reduce)').matches) { node.textContent = String(to); return; }
+  const t0 = performance.now(); const step = (t) => { const k = Math.min(1, (t - t0) / ms); node.textContent = String(Math.round(end * (1 - (1 - k) ** 3))); if (k < 1 && node.isConnected) requestAnimationFrame(step); else node.textContent = String(to); }; requestAnimationFrame(step);
+}
 
 // ---------- pure logic (unit-tested) ----------
 // Two sides. The winner stays on its side (left stays left, right stays right); only the losing side gets a new challenger.
@@ -49,16 +56,19 @@ export default {
     const msg = h('p', { class: 'status', role: 'status', 'aria-live': 'polite' });
     const pips = h('div', { class: 'pips', 'aria-hidden': 'true' });
     const arena = h('div', { class: 'hl-arena' });
+    const meter = h('div', { class: 'hl-streak' }, h('span', { class: 'flame' }, '🔥'), h('b', null, '0'), h('div', { class: 'hl-bar' }, h('i')), h('small', null, `Best 0`));
 
     function card(idx, reveal, onPick, won, mark) {
       const c = p.contenders[idx];
       const b = h('button', { type: 'button', class: `hl-card${won ? ' won' : ''}${mark ? ` ${mark}` : ''}`, disabled: !onPick || busy },
-        portrait(c, 'big'), h('strong', null, c.name), h('span', { class: 'rating' }, reveal ? String(c.value) : '?'));
+        portrait(c, 'big'), h('strong', null, c.name), h('span', { class: 'rating' }, reveal ? '0' : '?'));
+      if (reveal) countUp(b.querySelector('.rating'), c.value);
       if (onPick) b.addEventListener('click', onPick);
       return b;
     }
 
     function render(last) {
+      meter.querySelector('b').textContent = String(st.streak); meter.querySelector('i').style.width = `${Math.min(100, (st.streak / st.total) * 100)}%`; meter.querySelector('small').textContent = `Best ${st.bestStreak}`; meter.classList.toggle('hot', st.streak >= 3); meter.classList.toggle('blaze', st.streak >= 6);
       pips.replaceChildren(...Array.from({ length: st.total }, (_, i) => h('i', { class: st.results[i] === undefined ? '' : st.results[i] ? 'ok' : 'bad' })));
       if (st.over && !last) return finish();
       const m = last || matchup(st);
@@ -70,6 +80,7 @@ export default {
       if (last && last.type === 'wrong') {
         const bad = arena.querySelectorAll('.hl-card')[last.winnerSide === 'left' ? 1 : 0]; if (bad) { bad.classList.remove('lost'); bad.classList.add('bad'); }
       }
+      if (last && last.type === 'right' && (st.streak === 5 || st.streak === 8)) machoSay('win', { mode: 'up', line: st.streak === 5 ? 'Ooooh yeeeah!' : 'Cream of the crop!', ms: 2600 });
       if (last && last.type === 'right' && isMilestone(st.streak)) { arena.classList.add('arena-fx'); pyro(arena); ringFlash(arena); setTimeout(() => arena.classList.remove('arena-fx'), 900); }
     }
 
@@ -90,7 +101,7 @@ export default {
       ctx.complete(o);
     }
 
-    el.replaceChildren(h('p', { class: 'prompt' }, p.question), pips, arena, msg);
+    el.replaceChildren(h('p', { class: 'prompt' }, p.question), meter, pips, arena, msg);
     render();
   },
 };
