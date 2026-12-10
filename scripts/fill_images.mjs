@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { audit, loadPeople } from './audit_images.mjs';
 import { pickBatchFolder, fileName } from './wwe_images.mjs';
 import { norm } from '../js/core/match.js';
+import { scanPortraits } from './portrait_files.mjs';
 const ROOT = new URL('../', import.meta.url);
 const UA = { 'user-agent': 'RingGridFanProject/1.0 (free wrestling quiz; contact via github.com/ringgrid)' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -26,8 +27,7 @@ async function credit(file) {
 }
 async function main() {
   const pf = new URL('data/portraits.json', ROOT); const data = JSON.parse(fs.readFileSync(pf, 'utf8'));
-  const disk = new Set(); const counts = {};
-  for (const d of fs.readdirSync(new URL('img/', ROOT), { withFileTypes: true })) if (d.isDirectory() && /^portraits/i.test(d.name)) { const fl = fs.readdirSync(new URL(`img/${d.name}/`, ROOT)); counts[d.name] = fl.length; fl.forEach((f) => disk.add(`img/${d.name}/${f}`)); }
+  const sc = scanPortraits(ROOT); const disk = sc.paths; const counts = sc.counts;
   const r = audit(loadPeople(), data.map, disk); const todo = [...r.none, ...r.broken, ...r.remote];
   const cf = new URL('data/image_credits.json', ROOT); const credits = fs.existsSync(cf) ? JSON.parse(fs.readFileSync(cf, 'utf8')) : {}; const missed = [];
   console.log(`${todo.length} wrestlers need a picture`);
@@ -35,11 +35,11 @@ async function main() {
   for (const name of todo) {
     try {
       const file = await commonsFile(name); if (!file) { missed.push(name); continue; }
-      const folder = pickBatchFolder(counts); fs.mkdirSync(new URL(`img/${folder}/`, ROOT), { recursive: true });
+      const folder = pickBatchFolder(counts); fs.mkdirSync(new URL(`${folder}/`, ROOT), { recursive: true });
       const res = await get(`https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(file)}?width=420`); if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const out = fileName(name.replace(/[^a-z0-9]+/gi, '-')).replace(/\.png$/, '.jpg');
-      fs.writeFileSync(new URL(`img/${folder}/${out}`, ROOT), Buffer.from(await res.arrayBuffer()));
-      counts[folder] = (counts[folder] || 0) + 1; data.map[norm(name)] = `img/${folder}/${out}`; credits[norm(name)] = await credit(file); got++;
+      fs.writeFileSync(new URL(`${folder}/${out}`, ROOT), Buffer.from(await res.arrayBuffer()));
+      counts[folder] = (counts[folder] || 0) + 1; data.map[norm(name)] = `${folder}/${out}`; credits[norm(name)] = await credit(file); got++;
     } catch (e) { missed.push(`${name} (${e.message})`); }
     await sleep(400);
   }

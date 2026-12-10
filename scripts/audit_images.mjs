@@ -1,8 +1,9 @@
 // Counts every wrestler and every picture and checks they line up.  npm run audit:images
-// People = data/wwe_superstars.json + data/roster.json (no duplicates). A picture counts only if the file really exists in img/portraits*.
+// People = data/wwe_superstars.json + data/roster.json (no duplicates). A picture counts only if the file really exists in a portraits* folder.
 // Writes data/image_audit.json (short lists of who is missing) so scripts/fill_images.mjs knows who to look for.
 import fs from 'node:fs';
 import { norm } from '../js/core/match.js';
+import { scanPortraits } from './portrait_files.mjs';
 const ROOT = new URL('../', import.meta.url);
 const key = (s) => norm(String(s).replace(/-/g, ' '));
 export function audit(people, map, onDisk) {
@@ -18,12 +19,7 @@ export function audit(people, map, onDisk) {
   const orphans = [...onDisk].filter((f) => !used.has(f));
   return { people: seen.size, local, remote, broken, none, files: onDisk.size, orphans, ok: local.length === seen.size };
 }
-function disk() {
-  const out = new Set(); const dir = new URL('img/', ROOT);
-  if (!fs.existsSync(dir)) return out;
-  for (const d of fs.readdirSync(dir, { withFileTypes: true })) if (d.isDirectory() && /^portraits/i.test(d.name)) for (const f of fs.readdirSync(new URL(`img/${d.name}/`, ROOT))) if (/\.(png|jpe?g|webp)$/i.test(f)) out.add(`img/${d.name}/${f}`);
-  return out;
-}
+const disk = () => scanPortraits(ROOT).paths;
 export function loadPeople() {
   const sup = JSON.parse(fs.readFileSync(new URL('data/wwe_superstars.json', ROOT), 'utf8'));
   const ros = JSON.parse(fs.readFileSync(new URL('data/roster.json', ROOT), 'utf8')).people;
@@ -34,6 +30,6 @@ function main() {
   const r = audit(loadPeople(), map, disk());
   fs.writeFileSync(new URL('data/image_audit.json', ROOT), JSON.stringify({ people: r.people, files: r.files, local: r.local.length, remote: r.remote, broken: r.broken, none: r.none, orphans: r.orphans }, null, 1));
   console.log(`Wrestlers: ${r.people} | Pictures saved on the site: ${r.local.length} | Still only on wwe.com: ${r.remote.length} | Missing file: ${r.broken.length} | No picture at all: ${r.none.length} | Extra files not used: ${r.orphans.length}`);
-  console.log(r.ok ? 'PASS: every wrestler has a saved picture.' : `NOT YET: ${r.people - r.local.length} wrestlers still need a picture. Run: npm run wwe:images -- --all   then: npm run images:fill`);
+  console.log(r.ok ? 'PASS: every wrestler has a saved picture.' : `NOT YET: ${r.people - r.local.length} wrestlers still need a picture. Run: npm run images:fix (repairs paths after renaming folders), then npm run wwe:images -- --all`);
 }
 if (process.argv[1]?.endsWith('audit_images.mjs')) main();
