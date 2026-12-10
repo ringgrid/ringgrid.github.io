@@ -15,7 +15,9 @@ export function rosterName(text) {
   if (!key && t.length >= 6) key = Object.keys(MAP).find((k) => k.length >= 6 && withinOneEdit(k, t)) || '';
   return key ? key.replace(/\b\w/g, (c) => c.toUpperCase()) : '';
 }
-export const imageFor = (name, url) => (isImageUrl(url) ? url : (MAP[norm(name || '')] || ''));
+// Photo folders (portraits, portraits-2 ...) sit at the site root: any old "img/" prefix is dropped, so it never gets in the way.
+export const cleanSrc = (u) => String(u || '').replace(/^(\.\/)?img\//, '');
+export const imageFor = (name, url) => cleanSrc(isImageUrl(url) ? url : (MAP[norm(name || '')] || ''));
 
 export function monogram(name) {
   const parts = String(name || '').replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
@@ -31,7 +33,7 @@ export function portrait(item, cls = '') {
   const src = imageFor(item.name, item.imageUrl);
   if (src) {
     const img = h('img', { src, alt: '', loading: item.eager ? 'eager' : 'lazy', referrerpolicy: 'no-referrer' });
-    img.addEventListener('error', () => { if (!img.dataset.retry && !/^(https?:|img\/)/.test(src)) { img.dataset.retry = '1'; img.src = `img/${src}`; return; } img.remove(); }); // folders sit at the site root; the old img/ spot is tried once before the letter badge stays
+    img.addEventListener('error', () => img.remove()); // no picture: the letter badge stays (wrestlers only)
     img.addEventListener('load', () => box.classList.add('has-img')); // hide the letter badge once the picture is in
     box.append(img);
   }

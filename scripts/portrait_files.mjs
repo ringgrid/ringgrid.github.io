@@ -1,7 +1,7 @@
 // Finds every portrait file. Folders named portraits, portraits-2, portraits-3 ... sit at the site root (the older layout kept them inside img/, still found).
 // Paths are relative to the site root with no "img/" prefix, e.g. "portraits-3/cody-rhodes.png" (spaces written as %20 in the map).
 import fs from 'node:fs';
-export const BASES = ['', 'img/']; // root first, then the old location
+export const BASES = ['']; // photo folders sit at the site root (no img/ folder)
 export const isPortraitFolder = (name) => /^portraits/i.test(name);
 export const IMG = /\.(png|jpe?g|webp)$/i;
 export const encodePath = (folder, file) => `${encodeURIComponent(folder)}/${file}`;

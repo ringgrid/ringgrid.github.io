@@ -54,9 +54,9 @@ function picture(r, reveal, lit) {
   const src = imageFor(r.answer); const box = h('div', { class: `wt-pic${reveal ? ' full' : ''}` });
   if (!src) { box.innerHTML = SILHOUETTE; box.classList.add('fallback'); return box; }
   const base = h('img', { src, alt: '', class: reveal ? 'wt-full' : 'wt-sil', referrerpolicy: 'no-referrer' });
-  base.addEventListener('error', () => { if (!base.dataset.retry && !/^(https?:|img\/)/.test(src)) { base.dataset.retry = '1'; base.src = `img/${src}`; return; } box.replaceChildren(); box.innerHTML = SILHOUETTE; box.classList.add('fallback'); });
+  base.addEventListener('error', () => { box.replaceChildren(); box.innerHTML = SILHOUETTE; box.classList.add('fallback'); });
   box.append(base);
-  if (!reveal && src) for (const k of partOrder(r.answer).slice(0, Math.min(lit, 5))) { const q = PARTS[k]; const psrc = base.dataset.retry ? `img/${src}` : src;
+  if (!reveal && src) for (const k of partOrder(r.answer).slice(0, Math.min(lit, 5))) { const q = PARTS[k]; const psrc = src;
     box.append(h('img', { src: psrc, alt: '', class: 'wt-part', referrerpolicy: 'no-referrer', style: `--cx:${q.cx}%;--cy:${q.cy}%;--rx:${q.rx}%;--ry:${q.ry}%` })); }
   return box;
 }
